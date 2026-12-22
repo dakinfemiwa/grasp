@@ -9,11 +9,11 @@ A student picks a modelling task, answers it in structured parts (variables, equ
 ## Architecture
 
 ```
-Next.js 16 (app/, components/, lib/api.ts)  ──Clerk JWT──▶  FastAPI /api/v1 (backend/app)
+Next.js 16 (app/, components/, lib/api.ts)  ──Clerk JWT──▶  FastAPI /api/v1 (apps/api/app)
                                                                │
              content (YAML, versioned) ──validated──▶  engine (deterministic Python)
-             backend/content/objectives                  app/engine/templates/*.py
-             backend/content/scenarios                   generator · validation · marking
+             apps/api/content/objectives                  app/engine/templates/*.py
+             apps/api/content/scenarios                   generator · validation · marking
                                                                │
                                                      Neon Postgres (SQLAlchemy + Alembic)
 ```
@@ -27,9 +27,9 @@ Next.js 16 (app/, components/, lib/api.ts)  ──Clerk JWT──▶  FastAPI /a
 
 | Concept            | Where                                                               | Notes                                                                                                                                       |
 | ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Learning objective | `backend/content/objectives/modelling.yaml` → `learning_objectives` | MOD-01..MOD-11, Grasp-internal ids (not Edexcel ids); success criteria, prerequisites (a DAG), domains, evidence types, Edexcel `spec_refs` |
-| Question template  | `backend/app/engine/templates/*.py` (code, no table)                | Typed params, constraints, prompt rendering, solution, answer spec, step marking, validation, review status; immutable `(id, version)`      |
-| Scenario           | `backend/content/scenarios/*.yaml` (versioned YAML, no table)       | Context + wording slots, explicit compatible template versions, assumptions, narrowing-only parameter bounds, review status                 |
+| Learning objective | `apps/api/content/objectives/modelling.yaml` → `learning_objectives` | MOD-01..MOD-11, Grasp-internal ids (not Edexcel ids); success criteria, prerequisites (a DAG), domains, evidence types, Edexcel `spec_refs` |
+| Question template  | `apps/api/app/engine/templates/*.py` (code, no table)                | Typed params, constraints, prompt rendering, solution, answer spec, step marking, validation, review status; immutable `(id, version)`      |
+| Scenario           | `apps/api/content/scenarios/*.yaml` (versioned YAML, no table)       | Context + wording slots, explicit compatible template versions, assumptions, narrowing-only parameter bounds, review status                 |
 | Generated instance | `question_instances` + `question_instance_objectives`               | Template + scenario ids/versions, seed, parameters, prompt, expected answer, worked solution, validation results, objective tags            |
 | Student evidence   | `student_evidence` + `evidence_objectives`                          | Structured response, overall + per-step marking, hints used, attempt number, time; per-objective outcome                                    |
 
@@ -50,12 +50,12 @@ Thirteen scenarios cover gardens, workshops, marquees, sports grounds, taxi fare
 ## Run locally
 
 ```powershell
-npm install
-python -m venv backend\.venv
-backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+cd apps\web; npm install; cd ..\..
+python -m venv apps\api\.venv
+apps\api\.venv\Scripts\python.exe -m pip install -r apps\api\requirements.txt
 ```
 
-Configure `backend/.env` (or the repo-root `.env` written by `neon env pull`) and `.env.local`; see `.env.example` and `backend/.env.example` (`DATABASE_URL`, optional `DATABASE_URL_UNPOOLED`, `FRONTEND_URL`, `CLERK_ISSUER`; `NEXT_PUBLIC_API_URL`, Clerk keys). Then, from `backend/`:
+Configure `apps/api/.env` (or the repo-root `.env` written by `neon env pull`) and `apps/web/.env.local`; see `apps/web/.env.example` and `apps/api/.env.example` (`DATABASE_URL`, optional `DATABASE_URL_UNPOOLED`, `FRONTEND_URL`, `CLERK_ISSUER`; `NEXT_PUBLIC_API_URL`, Clerk keys). Then, from `apps/api/`:
 
 ```powershell
 .venv\Scripts\python.exe -m alembic upgrade head
@@ -63,11 +63,11 @@ Configure `backend/.env` (or the repo-root `.env` written by `neon env pull`) an
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-In a second terminal, from the repository root: `npm run dev`, then open `http://localhost:3000`.
+In a second terminal, from `apps/web/`: `npm run dev`, then open `http://localhost:3000`.
 
 ## Generating questions
 
-From `backend/`:
+From `apps/api/`:
 
 ```powershell
 .venv\Scripts\python.exe -m app.engine.cli list                                   # templates and their scenarios
@@ -82,7 +82,7 @@ API under `/api/v1` (Clerk token required): `GET /objectives`, `GET /templates`,
 
 ## Adding a template
 
-1. Create `backend/app/engine/templates/<name>.py` with a subclass of `QuestionTemplate[Params, Slots, Response]` (`app/engine/base.py`):
+1. Create `apps/api/app/engine/templates/<name>.py` with a subclass of `QuestionTemplate[Params, Slots, Response]` (`app/engine/base.py`):
    - Pydantic models: strict `Params` (sampled fields need `ge`/`le`; mark dependent ones `json_schema_extra={"derived": True}`), `Slots` (scenario wording) and `Response` (the structured answer);
    - `constraints`, `marking_criteria` (step → objective), `response_fields`, optional `hints`, `spec_refs`, `default_scenario`;
    - methods `sample(rng, bounds)`, `render_prompt`, `expected_answer`, `worked_solution`, `mark`, `difficulty`, and optional `fields(slots)` and `checks` (template-specific validation).
@@ -95,15 +95,16 @@ The generic pipeline rejects a template whose expected answer isn't marked fully
 
 ## Adding a scenario
 
-Add an entry to a YAML file in `backend/content/scenarios/`: id `SCN-…`, version, description, entities, relationships, assumptions, presentation, `review_status`, and for each compatible template version its `slots` and optional `bounds`. The library is validated at load against the template registry: slots must fit the template's `Slots` model, and bounds may only narrow parameter ranges. Wording must not reveal the model or a solution; the per-template checks enforce this for each generated prompt.
+Add an entry to a YAML file in `apps/api/content/scenarios/`: id `SCN-…`, version, description, entities, relationships, assumptions, presentation, `review_status`, and for each compatible template version its `slots` and optional `bounds`. The library is validated at load against the template registry: slots must fit the template's `Slots` model, and bounds may only narrow parameter ranges. Wording must not reveal the model or a solution; the per-template checks enforce this for each generated prompt.
 
 ## Quality checks
 
 ```powershell
+cd apps/web
 npm run lint
 npx tsc --noEmit
 npm run build
-cd backend
+cd ../api
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe -m alembic check
 ```
