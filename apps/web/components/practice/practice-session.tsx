@@ -14,13 +14,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   type AttemptResult,
   describeApiError,
   type Objective,
@@ -42,14 +35,14 @@ const OUTCOME_BADGE = {
 } as const;
 
 const inputClass =
-  "h-10 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 placeholder:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300";
+  "h-10 w-full rounded-md border border-rule-strong bg-surface px-3 text-sm text-ink placeholder:text-muted/70 disabled:opacity-60";
 
 function OutcomeIcon({ outcome }: { outcome: StepOutcome }) {
   if (outcome === "correct")
-    return <CheckCircle2 className="size-4 shrink-0 text-emerald-300" />;
+    return <CheckCircle2 className="size-4 shrink-0 text-good" />;
   if (outcome === "incorrect")
-    return <XCircle className="size-4 shrink-0 text-amber-300" />;
-  return <CircleDashed className="size-4 shrink-0 text-slate-500" />;
+    return <XCircle className="size-4 shrink-0 text-bad" />;
+  return <CircleDashed className="size-4 shrink-0 text-muted" />;
 }
 
 /** Turns the raw input strings into the typed structured response. */
@@ -93,11 +86,11 @@ function FieldInput({
     <div>
       <label
         htmlFor={id}
-        className="mb-1.5 flex items-baseline justify-between gap-3 text-sm font-medium text-slate-200"
+        className="mb-1.5 flex items-baseline justify-between gap-3 text-sm font-medium"
       >
         <span>{field.label}</span>
         {field.unit && (
-          <span className="text-xs font-normal text-slate-500">
+          <span className="text-xs font-normal text-muted">
             {field.unit}
           </span>
         )}
@@ -113,10 +106,10 @@ function FieldInput({
               disabled={disabled}
               onClick={() => onChange(value === option ? "" : option)}
               className={cn(
-                "rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:opacity-60",
+                "rounded-md border px-3 py-2 text-left text-sm transition-colors disabled:opacity-60",
                 value === option
-                  ? "border-cyan-300 bg-cyan-300/10 text-cyan-100"
-                  : "border-slate-700 text-slate-300 hover:border-slate-500",
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-rule-strong hover:border-ink",
               )}
             >
               {option}
@@ -141,7 +134,7 @@ function FieldInput({
         />
       )}
       {field.help && field.kind === "choice" && (
-        <p className="mt-1 text-xs text-slate-500">{field.help}</p>
+        <p className="mt-1 text-xs text-muted">{field.help}</p>
       )}
     </div>
   );
@@ -240,17 +233,17 @@ export function PracticeSession() {
   const title = (code: string) => objectives[code]?.title ?? code;
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Choose a model</CardTitle>
-          <CardDescription>
-            Each question assesses specific modelling skills. Spec references
-            are to Pearson Edexcel A level Mathematics (9MA0).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-end">
-          <label className="flex-1 text-sm text-slate-300">
+    <div className="space-y-8">
+      <section aria-labelledby="choose-heading" className="border-b border-rule pb-8">
+        <h2 id="choose-heading" className="font-serif text-xl font-semibold tracking-tight">
+          Choose a model
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Each question assesses specific modelling skills. Spec references are to Pearson Edexcel
+          A level Mathematics (9MA0).
+        </p>
+        <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end">
+          <label className="flex-1 text-sm">
             <span className="mb-1.5 block font-medium">Template</span>
             <select
               className={inputClass}
@@ -267,7 +260,7 @@ export function PracticeSession() {
               ))}
             </select>
           </label>
-          <label className="flex-1 text-sm text-slate-300">
+          <label className="flex-1 text-sm">
             <span className="mb-1.5 block font-medium">Context</span>
             <select
               className={inputClass}
@@ -290,159 +283,138 @@ export function PracticeSession() {
             )}
             {instance ? "New question" : "Start"}
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100"
-        >
+        <p role="alert" className="rounded-md border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad">
           {error}
         </p>
       )}
 
       {instance && (
-        <Card className="border-cyan-300/20">
-          <CardHeader>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="muted">{instance.scenario.title}</Badge>
-              {instance.objectives.map((o) => (
-                <Badge key={o.id} variant={o.is_primary ? "default" : "muted"}>
-                  {o.id} · {title(o.id)}
-                </Badge>
-              ))}
-            </div>
-            <p className="mt-3 text-base leading-7 text-slate-100">
-              {instance.prompt}
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              {instance.response_fields.map((field) => (
-                <div
-                  key={field.name}
-                  className={cn(
-                    (field.kind === "choice" ||
-                      field.kind === "equation" ||
-                      field.kind === "expression") &&
-                      "sm:col-span-2",
-                  )}
-                >
-                  <FieldInput
-                    field={field}
-                    value={values[field.name] ?? ""}
-                    disabled={busy || result !== null}
-                    onChange={(v) =>
-                      setValues((prev) => ({ ...prev, [field.name]: v }))
-                    }
-                  />
-                </div>
-              ))}
-            </div>
+        <section aria-labelledby="question-heading">
+          <h2 id="question-heading" className="sr-only">
+            Question
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="muted">{instance.scenario.title}</Badge>
+            {instance.objectives.map((o) => (
+              <Badge key={o.id} variant={o.is_primary ? "default" : "muted"}>
+                {o.id} · {title(o.id)}
+              </Badge>
+            ))}
+          </div>
+          <p className="mt-4 font-serif text-xl leading-9">{instance.prompt}</p>
 
-            {instance.hints.length > 0 && (
-              <div className="space-y-2">
-                {instance.hints.map((hint) =>
-                  hintsUsed.includes(hint.id) ? (
-                    <p
-                      key={hint.id}
-                      className="flex gap-2 rounded-lg bg-slate-800/60 px-3 py-2 text-sm text-slate-300"
-                    >
-                      <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-200" />
-                      {hint.text}
-                    </p>
-                  ) : null,
+          <div className="mt-8 grid gap-5 sm:grid-cols-2">
+            {instance.response_fields.map((field) => (
+              <div
+                key={field.name}
+                className={cn(
+                  (field.kind === "choice" ||
+                    field.kind === "equation" ||
+                    field.kind === "expression") &&
+                    "sm:col-span-2",
                 )}
-                {hintsUsed.length < instance.hints.length && !result && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      const next = instance.hints.find(
-                        (h) => !hintsUsed.includes(h.id),
-                      );
-                      if (next) setHintsUsed((prev) => [...prev, next.id]);
-                    }}
-                  >
-                    <Lightbulb className="size-4" /> Show a hint
-                  </Button>
-                )}
+              >
+                <FieldInput
+                  field={field}
+                  value={values[field.name] ?? ""}
+                  disabled={busy || result !== null}
+                  onChange={(v) => setValues((prev) => ({ ...prev, [field.name]: v }))}
+                />
               </div>
-            )}
+            ))}
+          </div>
 
-            {!result && (
-              <Button onClick={submit} disabled={busy}>
-                {busy && <Loader2 className="size-4 animate-spin" />}
-                Check my answer
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+          {instance.hints.length > 0 && (
+            <div className="mt-6 space-y-2">
+              {instance.hints.map((hint) =>
+                hintsUsed.includes(hint.id) ? (
+                  <p key={hint.id} className="flex gap-2 border-l-2 border-warn bg-warn-soft px-3 py-2 text-sm">
+                    <Lightbulb aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
+                    {hint.text}
+                  </p>
+                ) : null,
+              )}
+              {hintsUsed.length < instance.hints.length && !result && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    const next = instance.hints.find((h) => !hintsUsed.includes(h.id));
+                    if (next) setHintsUsed((prev) => [...prev, next.id]);
+                  }}
+                >
+                  <Lightbulb className="size-4" /> Show a hint
+                </Button>
+              )}
+            </div>
+          )}
+
+          {!result && (
+            <Button className="mt-6" onClick={submit} disabled={busy}>
+              {busy && <Loader2 className="size-4 animate-spin" />}
+              Check my answer
+            </Button>
+          )}
+        </section>
       )}
 
       {instance && result && (
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between gap-4">
-              <CardTitle>Feedback</CardTitle>
-              <Badge variant={OUTCOME_BADGE[result.outcome]}>
-                Attempt {result.attempt_number}: {result.outcome}
-              </Badge>
-            </div>
-            <CardDescription>
-              Each step is marked separately and recorded as evidence for its
-              objective. Only the structured answers above are marked, not
-              free-form working.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <ul className="space-y-3">
-              {result.steps.map((s) => (
-                <li key={s.step} className="flex gap-3">
-                  <OutcomeIcon outcome={s.outcome} />
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                      {s.objective} · {title(s.objective)}
-                    </p>
-                    <p className="text-sm text-slate-200">{s.feedback}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+        <section aria-labelledby="feedback-heading" className="border-t border-rule pt-8">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="feedback-heading" className="font-serif text-xl font-semibold tracking-tight">
+              Feedback
+            </h2>
+            <Badge variant={OUTCOME_BADGE[result.outcome]}>
+              Attempt {result.attempt_number}: {result.outcome}
+            </Badge>
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            Each step is marked separately and recorded as evidence for its objective. Only the
+            structured answers above are marked, not free-form working.
+          </p>
 
-            <div>
-              <h3 className="text-sm font-semibold text-slate-200">
-                Worked solution
-              </h3>
-              <ol className="mt-3 space-y-3">
-                {result.worked_solution.map((s, i) => (
-                  <li
-                    key={i}
-                    className="rounded-lg border border-slate-800 px-4 py-3"
-                  >
-                    <p className="text-xs font-medium text-cyan-200">
-                      {i + 1}. {s.title}{" "}
-                      <span className="text-slate-500">· {s.objective}</span>
-                    </p>
-                    <p className="mt-1 text-sm leading-6 text-slate-300">
-                      {s.text}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </div>
+          <ul className="mt-5 divide-y divide-rule border-y border-rule">
+            {result.steps.map((s) => (
+              <li key={s.step} className="flex gap-3 py-3">
+                <OutcomeIcon outcome={s.outcome} />
+                <div className="min-w-0">
+                  <p className="text-xs text-muted">
+                    {s.objective} · {title(s.objective)}
+                  </p>
+                  <p className="mt-0.5 text-sm leading-6">{s.feedback}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
 
-            <div className="flex flex-wrap gap-3">
-              <Button variant="outline" onClick={tryAgain} disabled={busy}>
-                <RefreshCw className="size-4" /> Try this question again
-              </Button>
-              <Button onClick={() => newQuestion(instance)} disabled={busy}>
-                <Shuffle className="size-4" /> Try a variation
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+          <h3 className="mt-8 font-serif text-lg font-semibold">Worked solution</h3>
+          <ol className="mt-3 space-y-5">
+            {result.worked_solution.map((s, i) => (
+              <li key={i} className="grid grid-cols-[1.5rem_1fr] gap-x-2">
+                <span className="font-serif text-lg text-muted">{i + 1}.</span>
+                <div>
+                  <p className="text-sm font-medium">
+                    {s.title} <span className="font-normal text-muted">· {s.objective}</span>
+                  </p>
+                  <p className="mt-1 leading-7 text-ink/90">{s.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button variant="outline" onClick={tryAgain} disabled={busy}>
+              <RefreshCw className="size-4" /> Try this question again
+            </Button>
+            <Button onClick={() => newQuestion(instance)} disabled={busy}>
+              <Shuffle className="size-4" /> Try a variation
+            </Button>
+          </div>
+        </section>
       )}
     </div>
   );

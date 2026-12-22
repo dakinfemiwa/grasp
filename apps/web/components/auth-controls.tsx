@@ -15,9 +15,7 @@ export function AuthControls() {
     <div className="flex items-center gap-2">
       <Show when="signed-out">
         <SignInButton mode="modal">
-          <button
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-          >
+          <button className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
             Sign in
           </button>
         </SignInButton>

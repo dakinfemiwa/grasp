@@ -4,14 +4,14 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold",
+  "inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium",
   {
     variants: {
       variant: {
-        default: "bg-cyan-300/15 text-cyan-200",
-        success: "bg-emerald-400/15 text-emerald-300",
-        warning: "bg-amber-300/15 text-amber-200",
-        muted: "bg-slate-800 text-slate-300",
+        default: "bg-accent-soft text-accent",
+        success: "bg-good-soft text-good",
+        warning: "bg-warn-soft text-warn",
+        muted: "bg-sunk text-muted",
       },
     },
     defaultVariants: { variant: "default" },
@@ -24,10 +24,7 @@ export interface BadgeProps
     VariantProps<typeof badgeVariants> {}
 
 function Badge({ className, variant, ...props }: BadgeProps) {
-  return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
-  );
+  return <div className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
 
 export { Badge, badgeVariants };
-

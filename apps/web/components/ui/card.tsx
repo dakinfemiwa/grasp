@@ -8,45 +8,26 @@ const Card = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn(
-      "rounded-xl border border-slate-800 bg-slate-900/70",
-      className,
-    )}
+    className={cn("rounded-lg border border-rule bg-surface", className)}
     {...props}
   />
 ));
 Card.displayName = "Card";
 
-const CardHeader = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
+const CardHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={cn("flex flex-col gap-1.5 p-5", className)} {...props} />
 );
 
-const CardTitle = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLHeadingElement>) => (
-  <h2
-    className={cn("font-semibold tracking-tight text-slate-100", className)}
-    {...props}
-  />
+const CardTitle = ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
+  <h2 className={cn("font-serif text-xl font-semibold tracking-tight text-ink", className)} {...props} />
 );
 
-const CardDescription = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLParagraphElement>) => (
-  <p className={cn("text-sm text-slate-400", className)} {...props} />
+const CardDescription = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
+  <p className={cn("text-sm leading-6 text-muted", className)} {...props} />
 );
 
-const CardContent = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
+const CardContent = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={cn("p-5 pt-0", className)} {...props} />
 );
 
 export { Card, CardContent, CardDescription, CardHeader, CardTitle };
-
