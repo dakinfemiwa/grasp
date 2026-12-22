@@ -17,11 +17,25 @@ Brief: `prompt.md` (git-ignored, v1.0, 22 Dec 2026). Plan: approved M0 + smalles
 | `compose.yaml`, Dockerfiles, `.env.example` | Written; `docker compose config` validates. **Not run**: Docker daemon was not running |
 | `alembic upgrade head` / `alembic check` on compose Postgres | **Not run** (needs the daemon) |
 | Lean smoke (`services/lean`) | **Not started**: needs a pinned Lean/Mathlib pair taken from the Mathlib repo, plus a multi-GB build |
-| M1 (mathematics, verification, migration 0005, API, tests) | Not started |
+| M1 (see below) | Built; 289 backend tests pass (206 before + 83 new). Uncommitted |
 
-Nothing has been committed. Moves are staged renames in the working tree.
+Restructure and Docker files are committed (4 commits). M1 code is not yet committed.
+
+## M1 status (linear-equation workings)
+Added, all additive (existing practice flow untouched):
+- `app/mathematics/`: `syntax.py` (frozen AST, exact `Fraction`), `parse.py` (safe recursive-descent parser; multi-letter words and any punctuation are rejected as inert text), `poly.py` (exact univariate polynomials, degree <= 4), `rules.py` (operation matching from a before/after pair, plus parsing the student's claimed reason).
+- `app/verification/`: versioned contract (`VERIFIED/DISPROVED/UNVERIFIED/EXECUTION_ERROR/TIMEOUT`), `ExactVerifier` (exact solution sets, degree <= 2, rational roots; every result says `verifier=python-exact, kernel_checked=False`), `LeanVerifier` placeholder that only ever returns EXECUTION_ERROR.
+- Migration `0005_workings.py` (4 `workings_*` tables). Applies 0001->0005 and `alembic check` is clean **on SQLite only**; not yet run on Postgres.
+- `app/workings/` (question family `LIN-BRACKET-SOLVE` v1, step service) and `api/v1/workings.py`: `POST /workings/attempts`, `GET /workings/attempts/{id}`, `POST /workings/attempts/{id}/steps`.
+- Each step stores two verifications: `transition` (previous line -> this line) and `original` (start -> this line), so a locally valid step after a wrong line is recognised without calling the original path verified.
+- Students never receive counterexamples (they can equal the answer); they are stored for debugging only.
+- Verifier crashes, timeouts and malformed replies are stored as EXECUTION_ERROR/TIMEOUT, answered with `retry_later`, and never count as wrong.
+- Tests: `tests/test_mathematics.py`, `tests/test_workings_api.py`.
+
+Not done in M1: Lean service, marking/rubrics, finish endpoint, workings UI, rate limiting, evidence/BKT. Limits of the exact verifier: one variable, degree <= 2, irrational roots and division by variable expressions return UNVERIFIED. Bug found and fixed while testing: negative answers (`x = -4`) parse as `Neg(Num)`, which initially stopped `goal_reached` from firing.
 
 ## Known caveats
+- `compose.yaml` is tracked and secret-free (POSTGRES_PASSWORD is required from the git-ignored `.env`); only `compose.override.yaml` is ignored. A default DB password used to live in history and was scrubbed (see `.githooks/pre-commit` for the guard).
 - `neon.ts` / `.neon` stay at the repo root but `@neon/config` is installed under `apps/web/node_modules`; the Neon CLI may not resolve it from the root. Untested.
 - `apps/web` `AGENTS.md` instruction (read `node_modules/next/dist/docs/`) now points at `apps/web/node_modules`.
 - `.github/` (agent hooks) is git-ignored and untouched; its 4 lint warnings are unrelated.

@@ -57,7 +57,10 @@ Next.js (app/, components/, lib/api.ts) --Clerk Bearer JWT--> FastAPI /api/v1 (a
 Templates sample independent values and **derive** the dependent ones, so a clean solution is guaranteed. For example, pick a width and a difference, then compute the area. Never randomise every value and filter afterwards. Derived params are marked with `json_schema_extra={"derived": True}`.
 
 ### Answer parsing
-`engine/expr.py` is a safe, whitelisted tokenizer and AST compiler, not a CAS. It handles implicit multiplication, powers up to 4, and opt-in `sin`/`cos` in degrees (brackets required). To decide whether two equations or relations match, it evaluates them numerically at fixed sample points. Students answer in structured fields only. Free-form working is never marked. Also DO NOT commit or push ANY API keys
+`engine/expr.py` is a safe, whitelisted tokenizer and AST compiler, not a CAS. It handles implicit multiplication, powers up to 4, and opt-in `sin`/`cos` in degrees (brackets required). To decide whether two equations or relations match, it evaluates them numerically at fixed sample points. Students answer in structured fields only. Free-form working is never marked. Also DO NOT commit or push ANY API keys or passwords. Enable the guard once per clone with `git config core.hooksPath .githooks` (`.githooks/pre-commit` blocks staged env files and key-shaped strings). Compose reads `POSTGRES_PASSWORD` from the git-ignored root `.env`; never give it a default in `compose.yaml`.
+
+### Workings (step-by-step solutions)
+Separate from the structured-answer flow above. `app/mathematics/` (AST, parser, exact polynomials, rule matching) must stay independent of the database and curriculum. `app/verification/` is the versioned verifier contract: today `ExactVerifier` (Python, exact rationals, not kernel-checked); Lean is a later second implementation. A failed proof search is never DISPROVED and a verifier error/timeout is never a student error. Students never receive counterexamples. Endpoints are under `/api/v1/workings`.
 
 ### Backend conventions
 - `app/main.py` holds `create_app()`. `app/api/v1/router.py` is the single versioned router.
@@ -65,7 +68,7 @@ Templates sample independent values and **derive** the dependent ones, so a clea
 - Auth (`core/auth.py`) verifies Clerk RS256 session JWTs against JWKS: `iss` must equal `CLERK_ISSUER` and `azp` must be in `FRONTEND_URL`. `get_current_user` gets or creates a user by `sub`. Never accept a client-supplied user id.
 - Review status: content is `draft` → `reviewed` → `approved`. Drafts are served only when `ENVIRONMENT=development`, which is the default. Everything is currently `draft`.
 - Settings (`core/config.py`) read `apps/api/.env` first, then the repo-root `.env` written by `neon env pull`. Later files win, and real env vars beat both. The app uses the pooled `DATABASE_URL`. Alembic uses `DATABASE_URL_UNPOOLED`. `postgres://` URLs are rewritten to `postgresql+psycopg://`.
-- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0004_…`). Destructive steps refuse to run when tables contain data.
+- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0005_…`). Destructive steps refuse to run when tables contain data.
 
 ### Frontend conventions
 - Next.js 16 conventions apply. `proxy.ts` replaces `middleware.ts` and protects `/`, `/practice` and `/progress` with Clerk. In Clerk v7, `<SignedIn>`/`<SignedOut>` are gone; use `<Show when=…>`.
