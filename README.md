@@ -47,6 +47,23 @@ Thirteen scenarios cover gardens, workshops, marquees, sports grounds, taxi fare
 
 **Review status.** Templates and scenarios start as `draft`. Only `approved` content is served outside `ENVIRONMENT=development`. Every item is currently `draft`: a teacher must review it before production. **Set `ENVIRONMENT=production` when deploying**, because the default is `development`.
 
+## Run with Docker (local Postgres + API)
+
+Compose reads the repo-root `.env` (git-ignored). The only required value is `POSTGRES_PASSWORD`; choose your own, letters and digits only. `.env.example` lists the optional ones. If `neon env pull` rewrites `.env`, add the line back (compose stops with a clear "set POSTGRES_PASSWORD" message if it is missing). The `api` container always uses the local `db` service, never a Neon URL.
+
+```powershell
+docker compose up -d --build --wait db api      # API on http://localhost:8000, Postgres on localhost:5433
+docker compose exec api python -m alembic upgrade head
+docker compose exec api python -m app.seed
+docker compose logs -f api                      # follow logs
+docker compose down                             # stop; data is kept in the grasp_pgdata volume
+docker compose down -v                          # stop AND delete the local database
+```
+
+Postgres is published on host port 5433 (set `DB_HOST_PORT` in `.env` to change it), so it does not clash with a PostgreSQL service already using 5432. Changing `POSTGRES_PASSWORD` after the volume exists does not change the stored password: run `docker compose down -v` first (this deletes the local data). The web app is optional: `docker compose --profile web up -d --build` needs the Clerk keys in `.env`; for development, `npm run dev` from `apps/web/` is simpler.
+
+Enable the commit-time secret check once per clone: `git config core.hooksPath .githooks`.
+
 ## Run locally
 
 ```powershell
