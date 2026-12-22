@@ -4,6 +4,12 @@ from app.models.content import LearningObjective, objective_prerequisites
 from app.models.practice import Evidence, EvidenceObjective, InstanceObjective, QuestionInstance
 from app.models.progress import StudentProgress
 from app.models.user import User
+from app.models.workings import (
+    WorkingsAttempt,
+    WorkingsInterpretation,
+    WorkingsStep,
+    WorkingsVerification,
+)
 
 __all__ = [
     "Evidence",
@@ -13,5 +19,9 @@ __all__ = [
     "QuestionInstance",
     "StudentProgress",
     "User",
+    "WorkingsAttempt",
+    "WorkingsInterpretation",
+    "WorkingsStep",
+    "WorkingsVerification",
     "objective_prerequisites",
 ]

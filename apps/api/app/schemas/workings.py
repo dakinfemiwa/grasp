@@ -1,0 +1,60 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+MAX_SEED = 2**31 - 1
+
+
+class _Strict(BaseModel):
+    # Unknown fields are rejected, so e.g. a `lean_source` payload is a validation error, not ignored input.
+    model_config = ConfigDict(extra="forbid")
+
+
+class CreateAttemptIn(_Strict):
+    family_id: str | None = Field(default=None, max_length=60)
+    seed: int | None = Field(default=None, ge=0, le=MAX_SEED)
+
+
+class WorkingsIn(_Strict):
+    format: Literal["math"]
+    expression: str = Field(min_length=1, max_length=120)
+
+
+class StepIn(_Strict):
+    client_step_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$")
+    sequence: int = Field(ge=1, le=100)
+    workings: WorkingsIn
+    claimed_reason: str | None = Field(default=None, max_length=200)
+
+
+class CandidateOut(BaseModel):
+    rule_id: str
+    label: str
+    argument: str | None
+
+
+class StepOut(BaseModel):
+    sequence: int
+    client_step_id: str
+    expression: str
+    claimed_reason: str | None
+    interpretation_status: Literal["matched", "ambiguous", "unknown"]
+    candidate_operations: list[CandidateOut]
+    claimed_reason_status: Literal["consistent", "inconsistent", "unrecognised", "not_given"]
+    verification_status: str  # transition: previous line -> this line
+    verified_by: str
+    kernel_checked: bool
+    consistent_with_original: Literal["yes", "no", "unknown"]
+    goal_reached: bool
+    mathematical_feedback: str
+    next_action: Literal["continue", "revise_step", "done", "retry_later"]
+
+
+class AttemptOut(BaseModel):
+    id: int
+    family_id: str
+    family_version: int
+    prompt: str
+    start_equation: str
+    status: str
+    steps: list[StepOut]
