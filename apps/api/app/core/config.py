@@ -5,7 +5,7 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-REPO_ROOT = BACKEND_DIR.parent
+REPO_ROOT = BACKEND_DIR.parents[1]  # apps/api -> apps -> repo root
 
 
 class Settings(BaseSettings):
