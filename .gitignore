@@ -32,8 +32,9 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
-# Example files hold placeholders only; commit them so a fresh clone has a template.
-!.env.example
+*.env
+.env.example
+# The three tracked *.example templates stay tracked (placeholders only); ignoring does not untrack them.
 
 # vercel
 .vercel
@@ -54,3 +55,6 @@ prompt.md
 # local-only compose overrides (may hold secrets); compose.yaml itself is tracked and secret-free
 compose.override.yaml
 compose.override.yml
+
+# agent tooling: reinstall from skills-lock.json, never commit local settings
+.claude/
