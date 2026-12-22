@@ -1,7 +1,8 @@
 # Local stack: PostgreSQL + API (+ web). Needs no Neon account.
 #   docker compose up --wait db api       # database and API
 #   docker compose --profile web up --wait  # also the web app (needs Clerk keys in .env)
-# Values come from a repo-root .env (copy .env.example). Never commit that file.
+# No secrets live in this file. Every value comes from the repo-root .env (copy .env.example;
+# .env is git-ignored). POSTGRES_PASSWORD is required and has no default.
 
 name: grasp
 

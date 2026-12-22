@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     app_name: str = "Grasp API"
     environment: str = "development"
     # Pooled Neon URL (PgBouncer) for application traffic.
-    database_url: str = "postgresql+psycopg://grasp:<password>@localhost:5432/grasp"
+    database_url: str = "postgresql+psycopg://grasp@localhost:5432/grasp"  # no password: set DATABASE_URL in .env
     # Direct (non-pooled) Neon URL for migrations; falls back to database_url.
     database_url_unpooled: str | None = None
     # Comma-separated list of allowed browser origins.

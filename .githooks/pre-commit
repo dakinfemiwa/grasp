@@ -1,0 +1,40 @@
+#!/bin/sh
+# Blocks commits that stage env files or credential-shaped strings. Dependency-free backstop;
+# a real scanner (gitleaks) is better if you have one. Enable once per clone:
+#   git config core.hooksPath .githooks
+# Bypass only for a false positive: git commit --no-verify
+
+fail=0
+
+# 1. Real env files (templates ending in .example are fine).
+for f in $(git diff --cached --name-only --diff-filter=ACM); do
+  case "$f" in
+    *.env.example|*.example) ;;
+    .env|*/.env|.env.*|*/.env.*|*.pem|*.key|.neon|*/.neon)
+      echo "BLOCKED: $f looks like a secrets file and must not be committed."; fail=1 ;;
+  esac
+done
+
+# 2. Credential-shaped strings in added lines. Placeholders (<...>, ${...}, "your_key") do not match.
+# Template files (*.example) exist to hold placeholders, so only the generic password-assignment
+# check skips them; key-shaped strings are still caught there.
+added=$(git diff --cached -U0 --no-color --diff-filter=ACM -- . ':!package-lock.json' | grep -E '^\+[^+]' || true)
+added_code=$(git diff --cached -U0 --no-color --diff-filter=ACM -- . ':!package-lock.json' ':!*.example' | grep -E '^\+[^+]' || true)
+
+check() { # description, regex, [text to scan; defaults to all added lines]
+  text=${3:-$added}
+  if printf '%s\n' "$text" | grep -qE -e "$2"; then
+    echo "BLOCKED: staged change contains $1:"
+    printf '%s\n' "$text" | grep -E -e "$2" | sed -E 's/(.{0,60}).*/  \1.../' | head -3
+    fail=1
+  fi
+}
+
+check "a Clerk/Stripe-style secret key"        '(sk|rk)_(test|live)_[A-Za-z0-9]{20,}'
+check "a Clerk publishable key"                 'pk_(test|live)_[A-Za-z0-9]{20,}'
+check "a Neon credential"                       'npg_[A-Za-z0-9]{8,}|neon_api_[A-Za-z0-9]{8,}'
+check "a private key block"                     '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+check "a database URL with an inline password"  '(postgres(ql)?(\+[a-z0-9]+)?|mysql)://[^:/@[:space:]]+:[^<$@[:space:]{}]{8,}@'
+check "a hard-coded password assignment" "(PASSWORD|SECRET|TOKEN)[A-Z_]*[=:][[:space:]]*[\"']?[A-Za-z0-9/+_-]{12,}[\"']?[[:space:]]*\$" "$added_code"
+
+[ "$fail" -eq 0 ] || { echo; echo "Commit aborted. Move the value into a git-ignored .env and use a placeholder here."; exit 1; }
