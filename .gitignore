@@ -51,4 +51,6 @@ __pycache__/
 .neon
 prompt.md
 
-compose.yaml
+# local-only compose overrides (may hold secrets); compose.yaml itself is tracked and secret-free
+compose.override.yaml
+compose.override.yml
