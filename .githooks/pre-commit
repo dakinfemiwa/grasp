@@ -22,7 +22,7 @@ added=$(git diff --cached -U0 --no-color --diff-filter=ACM -- . ':!package-lock.
 added_code=$(git diff --cached -U0 --no-color --diff-filter=ACM -- . ':!package-lock.json' ':!*.example' | grep -E '^\+[^+]' || true)
 
 check() { # description, regex, [text to scan; defaults to all added lines]
-  text=${3:-$added}
+  if [ "$#" -ge 3 ]; then text=$3; else text=$added; fi  # an empty text must stay empty
   if printf '%s\n' "$text" | grep -qE -e "$2"; then
     echo "BLOCKED: staged change contains $1:"
     printf '%s\n' "$text" | grep -E -e "$2" | sed -E 's/(.{0,60}).*/  \1.../' | head -3
@@ -36,5 +36,18 @@ check "a Neon credential"                       'npg_[A-Za-z0-9]{8,}|neon_api_[A
 check "a private key block"                     '-----BEGIN [A-Z ]*PRIVATE KEY-----'
 check "a database URL with an inline password"  '(postgres(ql)?(\+[a-z0-9]+)?|mysql)://[^:/@[:space:]]+:[^<$@[:space:]{}]{8,}@'
 check "a hard-coded password assignment" "(PASSWORD|SECRET|TOKEN)[A-Z_]*[=:][[:space:]]*[\"']?[A-Za-z0-9/+_-]{12,}[\"']?[[:space:]]*\$" "$added_code"
+
+# 3. Template (*.example) files may only hold placeholders: a password/secret/token value there must
+#    visibly be one (your..., replace..., change..., <...>, ${...}) or empty.
+added_example=$(git diff --cached -U0 --no-color --diff-filter=ACM -- '*.example' | grep -E '^\+[^+]' || true)
+bad_example=$(printf '%s
+' "$added_example" | grep -E '(PASSWORD|SECRET|TOKEN)[A-Z_]*[=:]' | grep -viE 'your|replace|change|choose|example|placeholder|<|\$\{|[=:][[:space:]]*$' || true)
+if [ -n "$bad_example" ]; then
+  echo "BLOCKED: a template (*.example) file has a real-looking password/secret value:"
+  printf '%s
+' "$bad_example" | sed -E 's/([=:]).*/ <value hidden>/' | head -3
+  echo "Templates must hold placeholders only; put the real value in a git-ignored .env."
+  fail=1
+fi
 
 [ "$fail" -eq 0 ] || { echo; echo "Commit aborted. Move the value into a git-ignored .env and use a placeholder here."; exit 1; }
