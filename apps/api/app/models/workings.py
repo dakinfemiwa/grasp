@@ -16,6 +16,7 @@ class WorkingsAttempt(Base):
     __tablename__ = "workings_attempts"
     __table_args__ = (
         CheckConstraint("status IN ('in_progress', 'finished')", name="status_valid"),
+        CheckConstraint("purpose IN ('practice', 'diagnostic')", name="purpose_valid"),
         Index("ix_workings_attempts_user_created", "user_id", "created_at"),
     )
 
@@ -26,6 +27,8 @@ class WorkingsAttempt(Base):
     seed: Mapped[int] = mapped_column(Integer)
     start_equation: Mapped[str] = mapped_column(String(120))
     status: Mapped[str] = mapped_column(String(20), default="in_progress")
+    # "diagnostic": the question was chosen to learn what the student knows, so it is not a teaching opportunity.
+    purpose: Mapped[str] = mapped_column(String(20), default="practice", server_default="practice")
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
 
     steps: Mapped[list["WorkingsStep"]] = relationship(

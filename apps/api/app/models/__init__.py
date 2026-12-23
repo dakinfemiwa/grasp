@@ -1,6 +1,15 @@
 """ORM models. Importing this package registers every table on Base.metadata."""
 
 from app.models.content import LearningObjective, objective_prerequisites
+from app.models.diagnosis import (
+    DiagnosticDecision,
+    LearningEvent,
+    MisconceptionEvidence,
+    SkillEvidence,
+    StrategyEvaluation,
+    StudentMisconceptionState,
+    StudentSkillState,
+)
 from app.models.practice import Evidence, EvidenceObjective, InstanceObjective, QuestionInstance
 from app.models.progress import StudentProgress
 from app.models.user import User
@@ -13,6 +22,13 @@ from app.models.workings import (
 )
 
 __all__ = [
+    "DiagnosticDecision",
+    "LearningEvent",
+    "MisconceptionEvidence",
+    "SkillEvidence",
+    "StrategyEvaluation",
+    "StudentMisconceptionState",
+    "StudentSkillState",
     "Evidence",
     "EvidenceObjective",
     "InstanceObjective",
