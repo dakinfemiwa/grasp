@@ -1,0 +1,124 @@
+# Original Grasp knowledge content for linear algebra (GCSE-level scope anchors: Edexcel 1MA1 A3, A4, A5, A6, A17).
+# Skill ids are stable and curriculum-independent; mapping to specification references is separate data.
+# BKT numbers and likelihoods are HEURISTICS chosen for system decisions, not calibrated estimates of human ability.
+release: "algebra-linear-2026-12-v1"
+
+skills:
+  - {id: arithmetic.negatives, revision: 1, title: "Work with negative numbers",
+     bkt: {p0: 0.60, learn: 0.15, slip: 0.10, guess: 0.20}}
+  - {id: algebra.equality.balance, revision: 1, title: "Do the same to both sides of an equation",
+     bkt: {p0: 0.40, learn: 0.20, slip: 0.10, guess: 0.20}}
+  - {id: algebra.collect.like_terms, revision: 1, title: "Collect like terms",
+     bkt: {p0: 0.50, learn: 0.20, slip: 0.10, guess: 0.15}}
+  - {id: algebra.expand.single_bracket, revision: 1, title: "Expand a single bracket",
+     prerequisites: [arithmetic.negatives],
+     bkt: {p0: 0.35, learn: 0.20, slip: 0.10, guess: 0.10}}
+  - {id: algebra.solve.add_subtract, revision: 1, title: "Undo adding or subtracting",
+     prerequisites: [algebra.equality.balance],
+     bkt: {p0: 0.50, learn: 0.20, slip: 0.10, guess: 0.20}}
+  - {id: algebra.solve.multiply_divide, revision: 1, title: "Undo multiplying or dividing",
+     prerequisites: [algebra.equality.balance],
+     bkt: {p0: 0.45, learn: 0.20, slip: 0.10, guess: 0.20}}
+  - {id: algebra.solve.linear.multi_step, revision: 1, title: "Solve a linear equation in several steps",
+     prerequisites: [algebra.solve.add_subtract, algebra.solve.multiply_divide],
+     bkt: {p0: 0.30, learn: 0.20, slip: 0.10, guess: 0.10}}
+  - {id: algebra.solve.linear.brackets, revision: 1, title: "Solve a linear equation with a bracket",
+     prerequisites: [algebra.solve.linear.multi_step, algebra.expand.single_bracket],
+     bkt: {p0: 0.25, learn: 0.20, slip: 0.10, guess: 0.08}}
+  - {id: algebra.simplify.expression, revision: 1, title: "Simplify an expression",
+     prerequisites: [algebra.collect.like_terms],
+     bkt: {p0: 0.40, learn: 0.20, slip: 0.10, guess: 0.10}}
+  - {id: algebra.equivalence.recognise, revision: 1, title: "Tell valid steps from invalid ones",
+     prerequisites: [algebra.equality.balance],
+     bkt: {p0: 0.30, learn: 0.15, slip: 0.15, guess: 0.25}}
+
+# Which skills a demonstrated rewrite is evidence for. Matching proposes; verification decides validity.
+rule_skills:
+  - {rule_id: algebra.add_both, skills: [algebra.solve.add_subtract, algebra.equality.balance]}
+  - {rule_id: algebra.subtract_both, skills: [algebra.solve.add_subtract, algebra.equality.balance]}
+  - {rule_id: algebra.multiply_both, skills: [algebra.solve.multiply_divide, algebra.equality.balance]}
+  - {rule_id: algebra.divide_both, skills: [algebra.solve.multiply_divide, algebra.equality.balance]}
+  - {rule_id: algebra.expand_brackets, skills: [algebra.expand.single_bracket]}
+  - {rule_id: algebra.simplify, skills: [algebra.collect.like_terms, algebra.simplify.expression]}
+
+# A correct final answer with no visible method is WEAK evidence for this skill only.
+family_outcomes:
+  - {family_id: LIN-BRACKET-SOLVE, skill: algebra.solve.linear.brackets}
+
+misconceptions:
+  - id: algebra.expand.first_term_only
+    revision: 1
+    title: "Multiplies only the first term in a bracket"
+    description: "Writes 3(x + 2) as 3x + 2: the factor is applied to the first term only."
+    skills: [algebra.expand.single_bracket]
+    prior: 0.12
+  - id: algebra.equation.one_side_only
+    revision: 1
+    title: "Changes only one side of an equation"
+    description: "Adds, subtracts or multiplies one side and leaves the other unchanged."
+    skills: [algebra.equality.balance]
+    prior: 0.10
+  - id: algebra.solve.divide_one_term
+    revision: 1
+    title: "Divides only one term"
+    description: "Turns 3x + 6 = 21 into x + 6 = 7: divides the x term but not the rest."
+    skills: [algebra.solve.multiply_divide]
+    prior: 0.10
+  - id: algebra.solve.sign_on_transposing
+    revision: 1
+    title: "Keeps the sign when moving a term across"
+    description: "Turns x + 6 = 21 into x = 21 + 6: moves the term without changing its sign."
+    skills: [algebra.solve.add_subtract, arithmetic.negatives]
+    prior: 0.10
+
+# Original probes. Likelihoods say how likely each kind of response is if the misconception IS / IS NOT held.
+probes:
+  - id: probe.expand.numeric
+    family_id: ALG-EXPAND
+    variant: numeric
+    title: "Evaluate a bracket with numbers"
+    skills: [algebra.expand.single_bracket]
+    cost: 0.8
+    hypotheses:
+      - misconception: algebra.expand.first_term_only
+        given_held:     {correct: 0.35, matches: 0.55, other_wrong: 0.10}
+        given_not_held: {correct: 0.92, matches: 0.02, other_wrong: 0.06}
+  - id: probe.expand.linear
+    family_id: ALG-EXPAND
+    variant: linear
+    title: "Expand one bracket"
+    skills: [algebra.expand.single_bracket]
+    cost: 1.0
+    hypotheses:
+      - misconception: algebra.expand.first_term_only
+        given_held:     {correct: 0.10, matches: 0.75, other_wrong: 0.15}
+        given_not_held: {correct: 0.85, matches: 0.03, other_wrong: 0.12}
+  - id: probe.expand.negative_factor
+    family_id: ALG-EXPAND
+    variant: negative
+    title: "Expand a bracket with a negative factor"
+    skills: [algebra.expand.single_bracket, arithmetic.negatives]
+    cost: 1.3
+    hypotheses:
+      - misconception: algebra.expand.first_term_only
+        given_held:     {correct: 0.10, matches: 0.65, other_wrong: 0.25}
+        given_not_held: {correct: 0.70, matches: 0.03, other_wrong: 0.27}
+  - id: probe.solve.bracket
+    family_id: LIN-BRACKET-SOLVE
+    variant: standard
+    title: "Solve an equation with a bracket"
+    skills: [algebra.solve.linear.brackets]
+    cost: 2.0
+    hypotheses:
+      - misconception: algebra.expand.first_term_only
+        given_held:     {correct: 0.25, matches: 0.50, other_wrong: 0.25}
+        given_not_held: {correct: 0.80, matches: 0.03, other_wrong: 0.17}
+      - misconception: algebra.solve.divide_one_term
+        given_held:     {correct: 0.25, matches: 0.45, other_wrong: 0.30}
+        given_not_held: {correct: 0.80, matches: 0.03, other_wrong: 0.17}
+      - misconception: algebra.solve.sign_on_transposing
+        given_held:     {correct: 0.25, matches: 0.45, other_wrong: 0.30}
+        given_not_held: {correct: 0.80, matches: 0.03, other_wrong: 0.17}
+      - misconception: algebra.equation.one_side_only
+        given_held:     {correct: 0.30, matches: 0.35, other_wrong: 0.35}
+        given_not_held: {correct: 0.80, matches: 0.02, other_wrong: 0.18}

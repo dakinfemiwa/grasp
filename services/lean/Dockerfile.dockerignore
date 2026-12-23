@@ -1,0 +1,9 @@
+**/.git
+**/node_modules
+**/.venv
+**/.next*
+**/__pycache__
+apps/web
+apps/api/.venv
+apps/api/tests
+.env*
