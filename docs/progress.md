@@ -79,5 +79,5 @@ Details and limits: `docs/diagnosis.md`.
 ## Topic pages and the adaptive opt-in (2026-12-23)
 - Adaptive tracking off by default and enforced in the API, including rebuilds (migration 0009). `/settings` page.
 - Topic menu, account overview, confidence labels (provisional thresholds, not calibrated) and migration 0010.
-- 0009 and 0010 are NOT applied to Neon yet.
+- 0009 and 0010 applied to Neon (`alembic check` clean); old test estimates deleted.
 - Next (privacy): export/reset/delete, 12-month deletion, invite-only, log redaction, notices and records, DPIA.
