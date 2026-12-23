@@ -63,3 +63,9 @@ compose.override.yml
 test-results/
 playwright-report/
 .next-e2e/
+prompt2.md
+GRASP_M5_PRIVACY_AUDIT_AND_DPIA_DRAFT.md
+
+# Local-only agent rules and reminders
+AGENTS.md
+PRIVACY_REMINDERS.md
