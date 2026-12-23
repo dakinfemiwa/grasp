@@ -237,6 +237,14 @@ export interface WorkingsStep {
   goal_reached: boolean;
   mathematical_feedback: string;
   next_action: "continue" | "revise_step" | "done" | "retry_later";
+  help_available: boolean;
+}
+
+export interface WorkingsHelp {
+  hint: string;
+  worked_example: string[];
+  contrast: { valid: string; invalid: string; why: string };
+  transfer_family: string;
 }
 
 export interface WorkingsCriterion {
@@ -274,6 +282,7 @@ export interface WorkingsAttempt {
   status: "in_progress" | "finished";
   steps: WorkingsStep[];
   result: WorkingsResult | null;
+  help_available: boolean;
 }
 
 export const workingsApi = {
@@ -303,6 +312,8 @@ export const workingsApi = {
         ...(body.claimed_operation ? { claimed_operation: body.claimed_operation } : {}),
       },
     }),
+  help: (token: string | null, id: number) =>
+    apiFetch<WorkingsHelp>(`/workings/attempts/${id}/help`, { method: "POST", token }),
   finish: (token: string | null, id: number) =>
     apiFetch<WorkingsResult>(`/workings/attempts/${id}/finish`, { method: "POST", token }),
 };

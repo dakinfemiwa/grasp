@@ -57,6 +57,7 @@ class StepOut(BaseModel):
     goal_reached: bool
     mathematical_feedback: str
     next_action: Literal["continue", "revise_step", "done", "retry_later"]
+    help_available: bool = False
 
 
 class CriterionOut(BaseModel):
@@ -85,6 +86,19 @@ class ResultOut(BaseModel):
     note: str
 
 
+class ContrastOut(BaseModel):
+    valid: str
+    invalid: str
+    why: str
+
+
+class HelpOut(BaseModel):
+    hint: str
+    worked_example: list[str]
+    contrast: ContrastOut
+    transfer_family: str
+
+
 class AttemptOut(BaseModel):
     id: int
     family_id: str
@@ -95,3 +109,4 @@ class AttemptOut(BaseModel):
     status: str
     steps: list[StepOut]
     result: ResultOut | None = None
+    help_available: bool = False

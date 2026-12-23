@@ -11,6 +11,7 @@ import {
   OPERATIONS,
   type OperationId,
   type WorkingsAttempt,
+  type WorkingsHelp,
   type WorkingsResult,
   type WorkingsStep,
   workingsApi,
@@ -116,6 +117,29 @@ function ResultPanel({ result }: { result: WorkingsResult }) {
   );
 }
 
+function HelpPanel({ help }: { help: WorkingsHelp }) {
+  return (
+    <aside aria-label="Hint" className="mt-6 space-y-3 rounded-md border border-rule-strong bg-surface px-4 py-4 text-sm leading-6">
+      <p>{help.hint}</p>
+      <div>
+        <p className="font-medium">An example</p>
+        <ol className="font-mono">
+          {help.worked_example.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ol>
+      </div>
+      <p>
+        <span className="font-medium text-good">Works:</span> <span className="font-mono">{help.contrast.valid}</span>
+        <br />
+        <span className="font-medium text-bad">Doesn’t:</span> <span className="font-mono">{help.contrast.invalid}</span>
+        <br />
+        <span className="text-muted">{help.contrast.why}</span>
+      </p>
+    </aside>
+  );
+}
+
 export function WorkingsSession() {
   const withToken = useWithToken();
   const router = useRouter();
@@ -132,6 +156,7 @@ export function WorkingsSession() {
   const [reason, setReason] = useState("");
   const [operation, setOperation] = useState<OperationId | "">("");
   const [amount, setAmount] = useState("");
+  const [helpFor, setHelpFor] = useState<{ attemptId: number; help: WorkingsHelp } | null>(null);
   // One id per logical submit: a retry after a network failure reuses it, so no duplicate line is stored.
   const pendingId = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -177,6 +202,21 @@ export function WorkingsSession() {
     }
   }
 
+  const help = attempt && helpFor?.attemptId === attempt.id ? helpFor.help : null;
+
+  async function showHelp() {
+    if (!attempt) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setHelpFor({ attemptId: attempt.id, help: await withToken(workingsApi.help, attempt.id) });
+    } catch (e) {
+      setError(describeApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // An expression has no "both sides".
   const operations = OPERATIONS.filter((o) => attempt?.kind !== "expand" || !o.number);
   const takesNumber = operations.some((o) => o.id === operation && o.number);
@@ -198,7 +238,7 @@ export function WorkingsSession() {
           : undefined,
       });
       pendingId.current = null;
-      setAttempt({ ...attempt, steps: [...attempt.steps, step] });
+      setAttempt({ ...attempt, steps: [...attempt.steps, step], help_available: step.help_available });
       setLine("");
       setReason("");
       setOperation("");
@@ -301,6 +341,19 @@ export function WorkingsSession() {
         <p role="alert" className="mt-4 rounded-md border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad">
           {error}
         </p>
+      )}
+
+      {help && <HelpPanel help={help} />}
+      {!finished && !help && attempt.help_available && (
+        <div className="mt-6 rounded-md border border-rule-strong bg-surface px-4 py-3">
+          <p className="text-sm">
+            Something has come up in more than one of your questions. A short hint is available. Lines you
+            write after it won’t count towards your skills summary.
+          </p>
+          <Button className="mt-3" type="button" variant="outline" onClick={showHelp} disabled={busy}>
+            Show the hint
+          </Button>
+        </div>
       )}
 
       {!finished && (

@@ -19,7 +19,18 @@ from app.interpretation.pipeline import InvalidOperation
 from app.mathematics.parse import ParseError
 from app.mathematics.rules import LABELS, Candidate
 from app.models import User, WorkingsAttempt, WorkingsStep
-from app.schemas.workings import MAX_SEED, AttemptOut, CandidateOut, CreateAttemptIn, CriterionOut, ResultOut, StepIn, StepOut
+from app.schemas.workings import (
+    MAX_SEED,
+    AttemptOut,
+    CandidateOut,
+    CreateAttemptIn,
+    CriterionOut,
+    HelpOut,
+    ResultOut,
+    StepIn,
+    StepOut,
+)
+from app.teaching import service as teaching
 from app.verification import ExactVerifier, Status, Verifier
 from app.verification.lean_client import LeanVerifier
 from app.workings.families import KIND_EXPAND, kind_of
@@ -176,6 +187,7 @@ def attempt_out(db: Session, attempt: WorkingsAttempt) -> AttemptOut:
         steps=[step_out(s) for s in attempt.steps],
         result=_with_notes(result_out(current_result(attempt)), strategy.stored(db, attempt))
         if attempt.status == "finished" else None,
+        help_available=teaching.available(db, attempt) is not None,
     )
 
 
@@ -246,7 +258,16 @@ def post_step(
         observe_step(db, attempt, outcome.step)
         if kernel is not None:
             background.add_task(kernel, outcome.step.id)
-    return step_out(outcome.step)
+    return step_out(outcome.step).model_copy(update={"help_available": teaching.available(db, attempt) is not None})
+
+
+@router.post("/attempts/{attempt_id}/help", response_model=HelpOut)
+def get_help(attempt_id: int, db: Session = Depends(get_db), user: User = Depends(_finish_user)) -> HelpOut:
+    """Authored help for a repeated pattern. Asking marks the rest of this attempt as assisted."""
+    intervention = teaching.give(db, _owned_attempt(db, attempt_id, user))
+    if intervention is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No help is available for this question.")
+    return HelpOut.model_validate(intervention.model_dump(include={"hint", "worked_example", "contrast", "transfer_family"}))
 
 
 @router.post("/attempts/{attempt_id}/finish", response_model=ResultOut)

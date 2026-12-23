@@ -1,0 +1,53 @@
+# Original, developer-authored teaching content. It has NOT been reviewed by a teacher (review: draft).
+# Whether any of it helps learning is untested: see docs/research-needed.md.
+version: "teaching-2026-12-v1"
+review: draft
+interventions:
+  - misconception: algebra.expand.first_term_only
+    revision: 1
+    hint: "When a number is outside a bracket, it multiplies every term inside. How many terms are inside yours?"
+    worked_example:
+      - "5(x + 4)"
+      - "5 × x  and  5 × 4"
+      - "5x + 20"
+    contrast:
+      valid: "2(x + 7) = 2x + 14"
+      invalid: "2(x + 7) = 2x + 7"
+      why: "Put x = 1: 2(1 + 7) is 16, but 2 + 7 is 9."
+    transfer_family: ALG-EXPAND-LINEAR
+  - misconception: algebra.equation.one_side_only
+    revision: 1
+    hint: "An equation says two sides are equal. Whatever you do to one side, do to the other."
+    worked_example:
+      - "x + 5 = 12"
+      - "subtract 5 from both sides"
+      - "x = 7"
+    contrast:
+      valid: "x + 5 = 12 → x = 7"
+      invalid: "x + 5 = 12 → x = 12"
+      why: "With x = 12 the left side would be 17, not 12."
+    transfer_family: LIN-BRACKET-SOLVE
+  - misconception: algebra.solve.divide_one_term
+    revision: 1
+    hint: "When you divide a side, divide every term on it."
+    worked_example:
+      - "4x + 8 = 20"
+      - "divide every term by 4"
+      - "x + 2 = 5"
+    contrast:
+      valid: "4x + 8 = 20 → x + 2 = 5"
+      invalid: "4x + 8 = 20 → x + 8 = 5"
+      why: "The first equation gives x = 3. The second gives x = -3."
+    transfer_family: LIN-BRACKET-SOLVE
+  - misconception: algebra.solve.sign_on_transposing
+    revision: 1
+    hint: "“Moving a term across” really means doing the opposite operation to both sides."
+    worked_example:
+      - "x + 6 = 21"
+      - "subtract 6 from both sides"
+      - "x = 15"
+    contrast:
+      valid: "x + 6 = 21 → x = 21 - 6"
+      invalid: "x + 6 = 21 → x = 21 + 6"
+      why: "With x = 27 the left side would be 33, not 21."
+    transfer_family: LIN-BRACKET-SOLVE

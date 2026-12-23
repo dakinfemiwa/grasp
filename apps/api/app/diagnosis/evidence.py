@@ -46,12 +46,13 @@ def probe_for(db: Session, attempt: WorkingsAttempt, knowledge: Knowledge) -> Pr
 
 
 def _was_assisted(db: Session, attempt: WorkingsAttempt, step: WorkingsStep) -> bool:
-    shown = db.scalar(
-        select(LearningEvent.id)
-        .where(LearningEvent.attempt_id == attempt.id, LearningEvent.event_type == "intervention_shown")
-        .limit(1)
-    )
-    if shown is not None:
+    shown = db.scalars(
+        select(LearningEvent.payload).where(
+            LearningEvent.attempt_id == attempt.id, LearningEvent.event_type == "intervention_shown"
+        )
+    ).all()
+    # Only lines written after the help count as assisted, so a replay judges them the same way.
+    if any(step.sequence > payload.get("after_step", 0) for payload in shown):
         return True
     if attempt.purpose != "diagnostic":
         return False
