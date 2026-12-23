@@ -38,7 +38,7 @@ export default defineConfig({
   webServer: [
     {
       // Start from an empty database every run: delete the file, migrate, then serve.
-      command: `"${python}" -c "import os; os.path.exists('e2e-test.db') and os.remove('e2e-test.db')" && "${python}" -m alembic upgrade head && "${python}" -m uvicorn app.main:app --port ${API_PORT}`,
+      command: `"${python}" -c "import os; os.path.exists('e2e-test.db') and os.remove('e2e-test.db')" && "${python}" -m alembic upgrade head && "${python}" -m app.seed && "${python}" -m uvicorn app.main:app --port ${API_PORT}`,
       cwd: apiDir,
       env: apiEnv,
       url: `http://localhost:${API_PORT}/health`,

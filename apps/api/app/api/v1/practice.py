@@ -116,6 +116,8 @@ def create_instance(
         templates = [t for t in templates if t.id == body.template_id]
     if not templates:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No question template is available.")
+    if body.template_id is None:  # consecutive questions use different models
+        templates = [t for t in templates if t.id != body.avoid_template_id] or templates
     # Latest version of the requested template, or a random template.
     template = max(templates, key=lambda t: t.version) if body.template_id else secrets.choice(templates)
 

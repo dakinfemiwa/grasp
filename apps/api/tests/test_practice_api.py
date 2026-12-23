@@ -212,3 +212,12 @@ def test_evidence_summary_counts_per_objective_and_is_per_user(
 
     other = {"Authorization": f"Bearer {make_token(sub='user_other')}"}
     assert client.get("/api/v1/practice/evidence/summary", headers=other).json()["total_attempts"] == 0
+
+
+def test_a_new_question_moves_to_a_different_model(client, headers):
+    previous = None
+    for _ in range(12):
+        r = client.post("/api/v1/practice/instances", json={"avoid_template_id": previous}, headers=headers)
+        assert r.status_code == 201, r.json()
+        assert r.json()["template_id"] != previous
+        previous = r.json()["template_id"]

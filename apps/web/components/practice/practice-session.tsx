@@ -9,7 +9,7 @@ import {
   Shuffle,
   XCircle,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,6 @@ import {
   type ResponseField,
   type StepOutcome,
   type StructuredResponse,
-  type TemplateSummary,
 } from "@/lib/api";
 import { useWithToken } from "@/lib/use-practice-api";
 import { cn } from "@/lib/utils";
@@ -142,10 +141,7 @@ function FieldInput({
 
 export function PracticeSession() {
   const withToken = useWithToken();
-  const [templates, setTemplates] = useState<TemplateSummary[]>([]);
   const [objectives, setObjectives] = useState<Record<string, Objective>>({});
-  const [templateId, setTemplateId] = useState("");
-  const [scenarioId, setScenarioId] = useState("");
   const [instance, setInstance] = useState<QuestionInstance | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [hintsUsed, setHintsUsed] = useState<string[]>([]);
@@ -156,36 +152,23 @@ export function PracticeSession() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      withToken(practiceApi.templates),
-      withToken(practiceApi.objectives),
-    ])
-      .then(([t, o]) => {
-        if (cancelled) return;
-        setTemplates(t);
-        setTemplateId((current) => current || t[0]?.id || "");
-        setObjectives(Object.fromEntries(o.map((x) => [x.id, x])));
-      })
+    withToken(practiceApi.objectives)
+      .then((o) => !cancelled && setObjectives(Object.fromEntries(o.map((x) => [x.id, x]))))
       .catch((e) => !cancelled && setError(describeApiError(e)));
     return () => {
       cancelled = true;
     };
   }, [withToken]);
 
-  const template = useMemo(
-    () => templates.find((t) => t.id === templateId),
-    [templates, templateId],
-  );
-
-  /** A fresh instance (new seed); a variation keeps the current question's template. */
-  async function newQuestion(variationOf?: QuestionInstance) {
+  /** The server picks the model. A variation stays on the current one; a new question moves off it. */
+  async function newQuestion({ variation = false } = {}) {
     setBusy(true);
     setError(null);
     try {
-      const next = await withToken(practiceApi.createInstance, {
-        template_id: variationOf?.template_id ?? (templateId || undefined),
-        scenario_id: scenarioId || undefined,
-      });
+      const next = await withToken(
+        practiceApi.createInstance,
+        variation ? { template_id: instance?.template_id } : { avoid_template_id: instance?.template_id },
+      );
       setInstance(next);
       setValues({});
       setHintsUsed([]);
@@ -234,57 +217,13 @@ export function PracticeSession() {
 
   return (
     <div className="space-y-8">
-      <section aria-labelledby="choose-heading" className="border-b border-rule pb-8">
-        <h2 id="choose-heading" className="font-serif text-xl font-semibold tracking-tight">
-          Choose a model
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Each question assesses specific modelling skills. Spec references are to Pearson Edexcel
-          A level Mathematics (9MA0).
-        </p>
-        <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end">
-          <label className="flex-1 text-sm">
-            <span className="mb-1.5 block font-medium">Template</span>
-            <select
-              className={inputClass}
-              value={templateId}
-              onChange={(e) => {
-                setTemplateId(e.target.value);
-                setScenarioId("");
-              }}
-            >
-              {templates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title} (spec {t.spec_refs.join(", ")})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex-1 text-sm">
-            <span className="mb-1.5 block font-medium">Context</span>
-            <select
-              className={inputClass}
-              value={scenarioId}
-              onChange={(e) => setScenarioId(e.target.value)}
-            >
-              <option value="">Any context</option>
-              {template?.scenarios.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button onClick={() => newQuestion()} disabled={busy || !templateId}>
-            {busy && !instance ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Shuffle className="size-4" />
-            )}
-            {instance ? "New question" : "Start"}
-          </Button>
-        </div>
-      </section>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button onClick={() => newQuestion()} disabled={busy}>
+          {busy && !result ? <Loader2 className="size-4 animate-spin" /> : <Shuffle className="size-4" />}
+          {instance ? "Next question" : "Start a question"}
+        </Button>
+        <p className="text-sm text-muted">Each question decides which model you need.</p>
+      </div>
 
       {error && (
         <p role="alert" className="rounded-md border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad">
@@ -410,7 +349,7 @@ export function PracticeSession() {
             <Button variant="outline" onClick={tryAgain} disabled={busy}>
               <RefreshCw className="size-4" /> Try this question again
             </Button>
-            <Button onClick={() => newQuestion(instance)} disabled={busy}>
+            <Button onClick={() => newQuestion({ variation: true })} disabled={busy}>
               <Shuffle className="size-4" /> Try a variation
             </Button>
           </div>

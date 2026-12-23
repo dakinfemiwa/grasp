@@ -32,6 +32,9 @@ class TemplateOut(BaseModel):
 class CreateInstanceIn(BaseModel):
     template_id: str | None = Field(default=None, description="Defaults to a random servable template.")
     scenario_id: str | None = Field(default=None, description="Defaults to a scenario picked from the seed.")
+    avoid_template_id: str | None = Field(
+        default=None, max_length=60, description="Pick a different model from this one, if another is available."
+    )
     seed: int | None = Field(default=None, ge=0, le=MAX_SEED, description="Defaults to a random seed.")
 
 

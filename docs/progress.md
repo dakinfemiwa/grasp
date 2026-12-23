@@ -70,7 +70,8 @@ Done and committed locally, not pushed:
 - Expansion question families and rubric `ALG-EXPAND-MARKS` v1.
 - M3: migration 0007, evidence, BKT and misconception beliefs, probe selection, `/diagnosis/next`, `/students/me/knowledge`, skills view.
 - M4: interpretation benchmark, deterministic grammar (off by default), operation dropdown, route search and strategy remarks (migration 0008), hints after repeated evidence.
-- Migrations 0007 and 0008: up, check, down, up on SQLite and compose Postgres. **Not applied to Neon** (ask first). Until they are, the new pages fail against Neon, and creating any workings attempt fails there (new `purpose` column).
+- Migrations 0007 and 0008: up, check, down, up on SQLite and compose Postgres; applied to Neon (verified: `alembic current` 0008, `alembic check` clean).
+- `/practice` no longer asks the student to choose a template or context: the server picks, and never the same model twice running.
 
 Waiting on the user: ~100 held-out phrasings (`apps/api/eval/interpretation/held_out_template.csv`); teacher review of knowledge and teaching content.
 Details and limits: `docs/diagnosis.md`.
