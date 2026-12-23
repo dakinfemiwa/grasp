@@ -328,6 +328,7 @@ export interface NextQuestion {
 }
 
 export interface KnowledgeSummary {
+  enabled: boolean;
   skills: {
     id: string;
     title: string;
@@ -338,8 +339,19 @@ export interface KnowledgeSummary {
   note: string;
 }
 
+export interface Settings {
+  adaptive_enabled: boolean;
+  adaptive_changed_at: string | null;
+}
+
+export const settingsApi = {
+  get: (token: string | null) => apiFetch<Settings>("/me/settings", { token }),
+  update: (token: string | null, adaptive_enabled: boolean) =>
+    apiFetch<Settings>("/me/settings", { method: "PUT", token, body: { adaptive_enabled } }),
+};
+
 export const diagnosisApi = {
-  next: (token: string | null) => apiFetch<NextQuestion>("/diagnosis/next", { token }),
+  next: (token: string | null) => apiFetch<NextQuestion>("/diagnosis/next", { method: "POST", token }),
   knowledge: (token: string | null) => apiFetch<KnowledgeSummary>("/students/me/knowledge", { token }),
 };
 

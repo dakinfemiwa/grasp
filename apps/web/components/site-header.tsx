@@ -11,6 +11,7 @@ const links = [
   { href: "/practice", label: "Practice" },
   { href: "/workings", label: "Workings" },
   { href: "/progress", label: "Progress" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export function SiteHeader() {

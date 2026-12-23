@@ -19,8 +19,28 @@ async function startBracketQuestion(page: Page) {
   throw new Error("no question with a factor above 1");
 }
 
+async function turnAdaptiveOn(page: Page) {
+  await page.goto("/settings");
+  await expect(page.getByRole("status")).toContainText("Adaptive practice is");
+  const on = page.getByRole("button", { name: "Turn on" });
+  if (await on.isVisible()) await on.click();
+  await expect(page.getByRole("status")).toContainText("Adaptive practice is on.");
+}
+
+test("with adaptive practice off, nothing is estimated or recommended", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("status")).toContainText("Adaptive practice is off.");
+  await page.goto("/workings");
+  await expect(page.getByRole("button", { name: "Start a question" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Practise something next" })).toHaveCount(0);
+  await page.goto("/progress");
+  await expect(page.getByRole("link", { name: "Turn it on in Settings" })).toBeVisible();
+});
+
 test("a recommended question opens and its evidence shows as cautious labels", async ({ page }) => {
   await signIn(page);
+  await turnAdaptiveOn(page);
   await page.goto("/workings");
   await page.getByRole("button", { name: "Practise something next" }).click();
   await expect(page).toHaveURL(/attempt=\d+/);
@@ -34,6 +54,7 @@ test("a recommended question opens and its evidence shows as cautious labels", a
 
 test("a hint is offered only after the same slip on two questions", async ({ page }) => {
   await signIn(page);
+  await turnAdaptiveOn(page);
   const hint = page.getByRole("button", { name: "Show the hint" });
   const first = await startBracketQuestion(page);
   await enterLine(page, `${first.a}x ${first.sign} ${first.b} = ${first.c}`, 1);

@@ -9,6 +9,7 @@ import {
   describeApiError,
   diagnosisApi,
   OPERATIONS,
+  settingsApi,
   type OperationId,
   type WorkingsAttempt,
   type WorkingsHelp,
@@ -163,6 +164,18 @@ export function WorkingsSession() {
   // One id per logical submit: a retry after a network failure reuses it, so no duplicate line is stored.
   const pendingId = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Recommendations need the adaptive opt-in. If this can't be read, the button stays hidden.
+  const [adaptive, setAdaptive] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    withToken(settingsApi.get)
+      .then((s) => !cancelled && setAdaptive(s.adaptive_enabled))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [withToken]);
 
   useEffect(() => {
     if (!attemptParam) return;
@@ -289,9 +302,11 @@ export function WorkingsSession() {
           <Button variant="outline" onClick={() => start("ALG-EXPAND-LINEAR")} disabled={busy}>
             Practise expanding
           </Button>
-          <Button variant="outline" onClick={startRecommended} disabled={busy}>
-            Practise something next
-          </Button>
+          {adaptive && (
+            <Button variant="outline" onClick={startRecommended} disabled={busy}>
+              Practise something next
+            </Button>
+          )}
         </div>
       </div>
     );

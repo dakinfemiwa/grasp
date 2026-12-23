@@ -60,6 +60,6 @@ test("unreadable input shows a message and stores nothing", async ({ page }) => 
   await startQuestion(page);
   await page.getByLabel("Line 1").fill("import Mathlib");
   await page.getByRole("button", { name: "Check this line" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator("main").getByRole("alert")).toBeVisible();
   await expect(page.getByRole("list", { name: "Your lines" }).locator("li")).toHaveCount(1);
 });

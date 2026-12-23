@@ -40,7 +40,11 @@ export function SkillsSummary() {
       {summary && (
         <>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">{summary.note}</p>
-          {seen.length === 0 ? (
+          {!summary.enabled ? (
+            <Link href="/settings" className="mt-4 inline-block text-sm text-accent underline underline-offset-4">
+              Turn it on in Settings
+            </Link>
+          ) : seen.length === 0 ? (
             <p className="mt-4 text-sm text-muted">
               Nothing yet.{" "}
               <Link href="/workings" className="text-accent underline underline-offset-4">
