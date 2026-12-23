@@ -68,6 +68,9 @@ Separate from the structured-answer flow above. `app/mathematics/` (AST, parser,
 ### Topics, overview and the adaptive opt-in
 The practice menu is `apps/api/content/topics/topics.yaml`, synced to the `topics` table by `python -m app.seed`. Templates and question families only generate questions for a topic; each belongs to exactly one. `/` is the account overview, `/practice/[topic]` is where students practise, and `/workings` redirects there. Adaptive tracking is off by default: anything that infers something about a student must go through `app/diagnosis/consent.py` and use only rows marked `profiling_eligible`.
 
+### Agreement gate
+`get_current_user` refuses users who have not agreed (403 `AGREEMENT_REQUIRED`); only `/me` and `/me/agreement` use `get_identity`. A material change to `/terms` or `/privacy` means bumping `AGREEMENT_VERSION` in `app/core/agreement.py`. Tests treat new users as agreed unless marked `new_user`.
+
 ### Backend conventions
 - Rate limits and the body-size cap live in `app/core/ratelimit.py` (`limited(...)` dependency replaces `get_current_user` on write routes). The limiter is per-process; tests clear it via an autouse fixture.
 - `app/main.py` holds `create_app()`. `app/api/v1/router.py` is the single versioned router.
@@ -75,7 +78,7 @@ The practice menu is `apps/api/content/topics/topics.yaml`, synced to the `topic
 - Auth (`core/auth.py`) verifies Clerk RS256 session JWTs against JWKS: `iss` must equal `CLERK_ISSUER` and `azp` must be in `FRONTEND_URL`. `get_current_user` gets or creates a user by `sub`. Never accept a client-supplied user id.
 - Review status: content is `draft` → `reviewed` → `approved`. Drafts are served only when `ENVIRONMENT=development`, which is the default. Everything is currently `draft`.
 - Settings (`core/config.py`) read `apps/api/.env` first, then the repo-root `.env` written by `neon env pull`. Later files win, and real env vars beat both. The app uses the pooled `DATABASE_URL`. Alembic uses `DATABASE_URL_UNPOOLED`. `postgres://` URLs are rewritten to `postgresql+psycopg://`.
-- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0010_…`). Destructive steps refuse to run when tables contain data.
+- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0011_…`). Destructive steps refuse to run when tables contain data.
 
 ### Frontend conventions
 - Next.js 16 conventions apply. `proxy.ts` replaces `middleware.ts` and protects `/`, `/practice`, `/progress`, `/workings` and `/settings` with Clerk. In Clerk v7, `<SignedIn>`/`<SignedOut>` are gone; use `<Show when=…>`.

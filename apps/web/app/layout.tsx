@@ -2,6 +2,9 @@ import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Source_Serif_4 } from "next/font/google";
 
+import { AgreementGate } from "@/components/agreement/agreement-gate";
+import { SiteFooter } from "@/components/site-footer";
+
 import "./globals.css";
 
 const geistSans = Geist({
@@ -33,7 +36,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ClerkProvider>
-          {children}
+          <AgreementGate>{children}</AgreementGate>
+          <SiteFooter />
         </ClerkProvider>
       </body>
     </html>

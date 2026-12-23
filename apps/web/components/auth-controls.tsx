@@ -2,10 +2,10 @@
 
 import {
     SignInButton,
-    SignUpButton,
     Show,
     UserButton,
 } from "@clerk/nextjs";
+import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,11 +19,9 @@ export function AuthControls() {
             Sign in
           </button>
         </SignInButton>
-        <SignUpButton mode="modal">
-          <button className={cn(buttonVariants({ size: "sm" }))}>
-            Create account
-          </button>
-        </SignUpButton>
+        <Link href="/sign-up" className={cn(buttonVariants({ size: "sm" }))}>
+          Create account
+        </Link>
       </Show>
       <Show when="signed-in">
         <UserButton />

@@ -367,6 +367,18 @@ export interface Overview {
   recent: string[];
 }
 
+export interface Agreement {
+  required: boolean;
+  age_required: boolean;
+  version: string;
+}
+
+export const agreementApi = {
+  get: (token: string | null) => apiFetch<Agreement>("/me/agreement", { token }),
+  agree: (token: string | null, body: { date_of_birth?: string; accept_terms: boolean; privacy_read: boolean }) =>
+    apiFetch<Agreement>("/me/agreement", { method: "POST", token, body }),
+};
+
 export const topicsApi = {
   overview: (token: string | null) => apiFetch<Overview>("/students/me/overview", { token }),
 };

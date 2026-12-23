@@ -12,6 +12,20 @@ export async function signIn(page: Page) {
     page,
     signInParams: { strategy: "password", identifier: TEST_USER!, password: TEST_PASSWORD! },
   });
+  await agreeIfAsked(page);
+}
+
+/** The test database starts empty, so the first signed-in test meets the agreement pop-up. */
+async function agreeIfAsked(page: Page) {
+  await page.goto("/");
+  const agree = page.getByRole("button", { name: "Agree and continue" });
+  await expect(agree.or(page.getByRole("link", { name: "Overview" }))).toBeVisible({ timeout: 45_000 });
+  if (!(await agree.isVisible())) return;
+  await expect(agree).toBeDisabled();
+  await page.getByLabel("Date of birth").fill("2008-05-01");
+  for (const box of await page.getByRole("checkbox").all()) await box.check();
+  await agree.click();
+  await expect(page.getByRole("link", { name: "Overview" })).toBeVisible();
 }
 
 export async function startQuestion(page: Page) {
