@@ -27,4 +27,6 @@ class User(Base):
     agreement_version: Mapped[str | None] = mapped_column(String(20))
     agreed_at: Mapped[datetime | None] = mapped_column(TZDateTime())
     age_confirmed_at: Mapped[datetime | None] = mapped_column(TZDateTime())
+    # Updated at most daily; drives deletion after 12 months unused (app.retention).
+    last_active_at: Mapped[datetime | None] = mapped_column(TZDateTime(), default=utcnow)
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)

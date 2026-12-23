@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import Literal
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:3000"
     # Clerk Frontend API URL, e.g. https://<instance>.clerk.accounts.dev. Tokens must carry this `iss`.
     clerk_issuer: str | None = None
+    # Needed only to delete accounts (app.core.identity). Keep it in a git-ignored .env.
+    clerk_secret_key: SecretStr | None = None
+    # Real deletion of accounts unused for 12 months. Off until the owner switches it on in production.
+    retention_delete_enabled: bool = False
 
     # Optional isolated Lean service (services/lean). Unset = no kernel checks; the exact verifier is used alone.
     lean_service_url: str | None = None

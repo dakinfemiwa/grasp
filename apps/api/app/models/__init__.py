@@ -1,5 +1,6 @@
 """ORM models. Importing this package registers every table on Base.metadata."""
 
+from app.models.deletion import DeletedIdentity
 from app.models.content import LearningObjective, objective_prerequisites
 from app.models.diagnosis import (
     DiagnosticDecision,
@@ -23,6 +24,7 @@ from app.models.workings import (
 )
 
 __all__ = [
+    "DeletedIdentity",
     "Topic",
     "DiagnosticDecision",
     "LearningEvent",

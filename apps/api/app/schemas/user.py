@@ -46,3 +46,9 @@ class AgreementIn(BaseModel):
     date_of_birth: date | None = None  # checked, never stored
     accept_terms: Literal[True]
     privacy_read: Literal[True]
+
+
+class DeleteAccountIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirm: Literal["delete"]

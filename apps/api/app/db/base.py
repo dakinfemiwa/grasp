@@ -23,6 +23,11 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def aware(value: datetime) -> datetime:
+    """Stored times are UTC; SQLite hands them back without saying so."""
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
 def TZDateTime() -> DateTime:  # noqa: N802 - reads like a type at call sites
     return DateTime(timezone=True)
 

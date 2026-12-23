@@ -9,6 +9,7 @@ from functools import lru_cache
 from typing import Any
 
 import logging
+from datetime import timedelta
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -19,8 +20,10 @@ from sqlalchemy.orm import Session
 
 from app.core.agreement import AGREEMENT_VERSION
 from app.core.config import get_settings
+from app.core.identity import identity_hash
+from app.db.base import aware, utcnow
 from app.db.session import get_db
-from app.models import User
+from app.models import DeletedIdentity, User
 
 KeyResolver = Callable[[str], Any]
 log = logging.getLogger("grasp.auth")
@@ -99,7 +102,14 @@ def get_identity(
 
     user = db.scalar(select(User).where(User.external_auth_id == external_id))
     if user is not None:
+        now = utcnow()
+        if user.last_active_at is None or now - aware(user.last_active_at) > timedelta(days=1):
+            user.last_active_at = now
+            db.commit()
         return user
+    deleted = db.get(DeletedIdentity, identity_hash(external_id))
+    if deleted is not None and utcnow() - aware(deleted.deleted_at) < timedelta(days=1):
+        raise _unauthenticated("This account has been deleted.")
 
     # First request from this identity: create the profile. Concurrent first requests can race,
     # so fall back to re-reading on a unique-constraint violation.

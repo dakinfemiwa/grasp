@@ -47,14 +47,16 @@ def get_limiter() -> RateLimiter:
     return RateLimiter()
 
 
-def limited(bucket: str, limit_of: Callable[[Settings], int], window_s: float) -> Callable[..., User]:
+def limited(
+    bucket: str, limit_of: Callable[[Settings], int], window_s: float, user_of: Callable[..., User] = get_current_user
+) -> Callable[..., User]:
     """FastAPI dependency factory: authenticates, then spends one hit from the user's `bucket`.
 
     Returns the user, so a route can use it in place of `get_current_user`.
     """
 
     def dependency(
-        user: User = Depends(get_current_user),
+        user: User = Depends(user_of),
         limiter: RateLimiter = Depends(get_limiter),
         settings: Settings = Depends(get_settings),
     ) -> User:
