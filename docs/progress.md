@@ -1,6 +1,6 @@
 # Handover: implementation brief progress
 
-Brief: `prompt.md` (git-ignored, v1.0, 22 Dec 2026). Plan: approved M0 + smallest safe M1. Latest update 2026-12-22.
+Brief: `prompt.md` (git-ignored, v1.0, 22 Dec 2026). Plan: approved M0 + smallest safe M1. Latest update 2026-12-23.
 
 ## Decisions (from the user)
 - Restructure to `apps/web`, `apps/api` (`services/lean` later).
@@ -32,7 +32,16 @@ Added, all additive (existing practice flow untouched):
 - Verifier crashes, timeouts and malformed replies are stored as EXECUTION_ERROR/TIMEOUT, answered with `retry_later`, and never count as wrong.
 - Tests: `tests/test_mathematics.py`, `tests/test_workings_api.py`.
 
-Not done in M1: Lean service, marking/rubrics, finish endpoint, workings UI, rate limiting, evidence/BKT. Limits of the exact verifier: one variable, degree <= 2, irrational roots and division by variable expressions return UNVERIFIED. Bug found and fixed while testing: negative answers (`x = -4`) parse as `Neg(Num)`, which initially stopped `goal_reached` from firing.
+Not done in M1 (marking, finish and the UI landed in M2 below): Lean service, rate limiting, evidence/BKT. Limits of the exact verifier: one variable, degree <= 2, irrational roots and division by variable expressions return UNVERIFIED. Bug found and fixed while testing: negative answers (`x = -4`) parse as `Neg(Num)`, which initially stopped `goal_reached` from firing.
+
+## M2 status (marking, finish, workings page)
+Added on top of M1, still additive (no migration; nothing applied to Neon):
+- `app/workings/rubric.py`: versioned rubric `LIN-BRACKET-SOLVE-MARKS` v1 (3 criteria: valid_method, working_shown, solved) and a pure `mark()` over stored evidence. Original Grasp practice marking, no examiner-equivalence claim. Correctness, completeness and ambiguity are separate fields. Checker failure or unsupported maths gives `pending`, never a lost mark. Locally valid lines after an earlier error are reported (`locally_valid_after_error`) but not marked (no follow-through in this rubric). A false claimed operation is reported separately and costs no marks.
+- `POST /api/v1/workings/attempts/{id}/finish` (idempotent; closes the attempt; further lines give 409). `GET /attempts/{id}` now includes `result` once finished. The result is recomputed from stored evidence each time, so a rubric fix is re-evaluable; mark awards are NOT persisted yet (a `workings_mark_awards` table is the next step if audit history is needed).
+- Web: `/workings` (editor, resume via `?attempt=`, per-line feedback, result). Nav link added; `/workings` added to the Clerk-protected routes in `apps/web/proxy.ts`. Retries reuse the same `client_step_id`, so a network retry is one logical line.
+- Tests: `tests/test_workings_marking.py` (18). Backend suite 307 passed. Web: tsc, lint, build pass. **The workings page was not exercised in a browser** (needs a Clerk sign-in); only the API and types are tested.
+
+Not done in M2: mark-award persistence, Vitest/Playwright for the page, rate limiting, the Lean service, student knowledge summary, and everything in M3/M4.
 
 ## Known caveats
 - `compose.yaml` is tracked and secret-free (POSTGRES_PASSWORD is required from the git-ignored `.env`); only `compose.override.yaml` is ignored. A default DB password used to live in history and was scrubbed (see `.githooks/pre-commit` for the guard).

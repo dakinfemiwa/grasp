@@ -207,6 +207,87 @@ export const practiceApi = {
     apiFetch<EvidenceSummary>("/practice/evidence/summary", { token }),
 };
 
+// --- Workings (step-by-step solutions); mirrors apps/api/app/schemas/workings.py -------------
+
+export type VerificationStatus = "VERIFIED" | "DISPROVED" | "UNVERIFIED" | "EXECUTION_ERROR" | "TIMEOUT";
+
+export interface WorkingsStep {
+  sequence: number;
+  client_step_id: string;
+  expression: string;
+  claimed_reason: string | null;
+  interpretation_status: "matched" | "ambiguous" | "unknown";
+  candidate_operations: { rule_id: string; label: string; argument: string | null }[];
+  claimed_reason_status: "consistent" | "inconsistent" | "unrecognised" | "not_given";
+  verification_status: VerificationStatus;
+  verified_by: string;
+  kernel_checked: boolean;
+  consistent_with_original: "yes" | "no" | "unknown";
+  goal_reached: boolean;
+  mathematical_feedback: string;
+  next_action: "continue" | "revise_step" | "done" | "retry_later";
+}
+
+export interface WorkingsCriterion {
+  id: string;
+  description: string;
+  marks: number;
+  state: "awarded" | "not_awarded" | "pending";
+  evidence_steps: number[];
+  basis: string;
+}
+
+export interface WorkingsResult {
+  rubric_id: string;
+  rubric_version: number;
+  marks_awarded: number;
+  marks_available: number;
+  criteria: WorkingsCriterion[];
+  correctness: "correct" | "not_solved" | "unresolved";
+  completeness: "working_shown" | "answer_only" | "none";
+  unresolved_steps: number[];
+  ambiguous_steps: number[];
+  locally_valid_after_error: number[];
+  claimed_method_mismatches: number[];
+  strategy_notes: string[];
+  note: string;
+}
+
+export interface WorkingsAttempt {
+  id: number;
+  family_id: string;
+  family_version: number;
+  prompt: string;
+  start_equation: string;
+  status: "in_progress" | "finished";
+  steps: WorkingsStep[];
+  result: WorkingsResult | null;
+}
+
+export const workingsApi = {
+  start: (token: string | null) =>
+    apiFetch<WorkingsAttempt>("/workings/attempts", { method: "POST", token, body: {} }),
+  get: (token: string | null, id: number) =>
+    apiFetch<WorkingsAttempt>(`/workings/attempts/${id}`, { token }),
+  submitStep: (
+    token: string | null,
+    id: number,
+    body: { client_step_id: string; sequence: number; expression: string; claimed_reason?: string },
+  ) =>
+    apiFetch<WorkingsStep>(`/workings/attempts/${id}/steps`, {
+      method: "POST",
+      token,
+      body: {
+        client_step_id: body.client_step_id,
+        sequence: body.sequence,
+        workings: { format: "math", expression: body.expression },
+        ...(body.claimed_reason ? { claimed_reason: body.claimed_reason } : {}),
+      },
+    }),
+  finish: (token: string | null, id: number) =>
+    apiFetch<WorkingsResult>(`/workings/attempts/${id}/finish`, { method: "POST", token }),
+};
+
 /** Human-readable text for an ApiError, including 422 field details. */
 export function describeApiError(error: unknown): string {
   if (!(error instanceof ApiError)) return "Something went wrong.";
