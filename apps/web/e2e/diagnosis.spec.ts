@@ -42,6 +42,10 @@ test("a hint is offered only after the same slip on two questions", async ({ pag
   await enterLine(page, `${second.a}x ${second.sign} ${second.b} = ${second.c}`, 1);
   await hint.click();
   await expect(page.getByRole("complementary", { name: "Hint" })).toBeVisible();
+  const before = page.url();
+  await page.getByRole("button", { name: "Try a new one on your own" }).click();
+  await expect(page).not.toHaveURL(before);
+  await expect(page.getByRole("complementary", { name: "Hint" })).toHaveCount(0);
 });
 
 test("an operation can be picked from the list", async ({ page }) => {

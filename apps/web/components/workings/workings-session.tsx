@@ -117,7 +117,7 @@ function ResultPanel({ result }: { result: WorkingsResult }) {
   );
 }
 
-function HelpPanel({ help }: { help: WorkingsHelp }) {
+function HelpPanel({ help, busy, onPractise }: { help: WorkingsHelp; busy: boolean; onPractise: () => void }) {
   return (
     <aside aria-label="Hint" className="mt-6 space-y-3 rounded-md border border-rule-strong bg-surface px-4 py-4 text-sm leading-6">
       <p>{help.hint}</p>
@@ -136,6 +136,9 @@ function HelpPanel({ help }: { help: WorkingsHelp }) {
         <br />
         <span className="text-muted">{help.contrast.why}</span>
       </p>
+      <Button type="button" variant="outline" onClick={onPractise} disabled={busy}>
+        Try a new one on your own
+      </Button>
     </aside>
   );
 }
@@ -343,7 +346,7 @@ export function WorkingsSession() {
         </p>
       )}
 
-      {help && <HelpPanel help={help} />}
+      {help && <HelpPanel help={help} busy={busy} onPractise={() => start(help.transfer_family)} />}
       {!finished && !help && attempt.help_available && (
         <div className="mt-6 rounded-md border border-rule-strong bg-surface px-4 py-3">
           <p className="text-sm">
