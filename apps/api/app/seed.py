@@ -11,7 +11,8 @@ from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from app.catalogue import MODELLING_CATALOGUE_PATH, Catalogue, load_catalogue
-from app.models import EvidenceObjective, InstanceObjective, LearningObjective, StudentProgress
+from app.catalogue.topics import TopicCatalogue, load_topics
+from app.models import Topic, EvidenceObjective, InstanceObjective, LearningObjective, StudentProgress
 
 
 class SeedError(RuntimeError):
@@ -58,13 +59,30 @@ def sync_catalogue(db: Session, catalogue: Catalogue) -> int:
     return len(catalogue.objectives)
 
 
+def sync_topics(db: Session, catalogue: TopicCatalogue) -> int:
+    existing = {t.slug: t for t in db.scalars(select(Topic))}
+    for position, item in enumerate(catalogue.topics):
+        topic = existing.pop(item.slug, None)
+        if topic is None:
+            topic = Topic(slug=item.slug)
+            db.add(topic)
+        topic.title, topic.description, topic.kind = item.title, item.description, item.kind
+        topic.sources, topic.position = list(item.sources), position
+    for stale in existing.values():  # nothing references a topic row: student work records its source
+        db.delete(stale)
+    db.commit()
+    return len(catalogue.topics)
+
+
 def main() -> None:
     from app.db.session import SessionLocal
 
     catalogue = load_catalogue(MODELLING_CATALOGUE_PATH)
     with SessionLocal() as db:
         n = sync_catalogue(db, catalogue)
+        topics = sync_topics(db, load_topics())
     print(f"{MODELLING_CATALOGUE_PATH.name}: {n} objectives (catalogue v{catalogue.catalogue_version})")
+    print(f"topics.yaml: {topics} topics")
 
 
 if __name__ == "__main__":

@@ -117,6 +117,7 @@ def record_attempt(
         marking=marking,
         hints_used=hints_used,
         time_taken_ms=time_taken_ms,
+        profiling_eligible=db.scalar(select(User.adaptive_enabled).where(User.id == user.id)) or False,
         objectives=[EvidenceObjective(objective_id=ids[code], outcome=o) for code, o in per_objective.items()],
     )
     db.add(evidence)

@@ -12,6 +12,7 @@ from app.models.diagnosis import (
 )
 from app.models.practice import Evidence, EvidenceObjective, InstanceObjective, QuestionInstance
 from app.models.progress import StudentProgress
+from app.models.topic import Topic
 from app.models.user import User
 from app.models.workings import (
     WorkingsAttempt,
@@ -22,6 +23,7 @@ from app.models.workings import (
 )
 
 __all__ = [
+    "Topic",
     "DiagnosticDecision",
     "LearningEvent",
     "MisconceptionEvidence",

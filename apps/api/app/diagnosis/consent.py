@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.db.base import utcnow
 from app.models import (
     DiagnosticDecision,
+    Evidence,
     LearningEvent,
     MisconceptionEvidence,
     SkillEvidence,
@@ -46,6 +47,7 @@ def forget_inferences(db: Session, user_id: int) -> None:
         db.execute(delete(model).where(model.user_id == user_id))
     attempts = select(WorkingsAttempt.id).where(WorkingsAttempt.user_id == user_id)
     db.execute(update(WorkingsStep).where(WorkingsStep.attempt_id.in_(attempts)).values(profiling_eligible=False))
+    db.execute(update(Evidence).where(Evidence.user_id == user_id).values(profiling_eligible=False))
     db.execute(update(WorkingsAttempt).where(WorkingsAttempt.user_id == user_id).values(purpose="practice"))
 
 

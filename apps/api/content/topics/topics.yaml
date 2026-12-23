@@ -1,0 +1,29 @@
+# The practice menu. Source of truth: `python -m app.seed` syncs this into the `topics` table.
+# A topic is what a student chooses. Question families and templates are only the tools that generate its questions.
+version: 1
+topics:
+  - slug: expanding-brackets
+    title: Expanding brackets
+    description: Multiply out brackets, one line at a time.
+    kind: workings
+    sources: [ALG-EXPAND-LINEAR, ALG-EXPAND-NEGATIVE, ALG-EXPAND-NUMERIC]
+  - slug: linear-equations
+    title: Linear equations
+    description: Solve equations, showing each line of working.
+    kind: workings
+    sources: [LIN-BRACKET-SOLVE]
+  - slug: linear-models
+    title: Linear models
+    description: Turn a situation into a straight-line model, use it and say what it means.
+    kind: model
+    sources: [LIN-TWO-POINT]
+  - slug: quadratic-models
+    title: Quadratic models
+    description: Build a quadratic from a situation, solve it and reject answers that make no sense.
+    kind: model
+    sources: [QUAD-RECT-AREA]
+  - slug: trigonometric-models
+    title: Trigonometric models
+    description: Model repeating motion with sine and cosine, in degrees.
+    kind: model
+    sources: [TRIG-WHEEL-HEIGHT]

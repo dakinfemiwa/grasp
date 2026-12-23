@@ -8,7 +8,7 @@ enough to regenerate it exactly.
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, JSONType, TZDateTime, str_enum, utcnow
@@ -86,6 +86,8 @@ class Evidence(Base):
     marking: Mapped[list[dict[str, Any]]] = mapped_column(JSONType)  # per-step outcome + feedback
     hints_used: Mapped[list[str]] = mapped_column(JSONType, default=list)
     time_taken_ms: Mapped[int | None] = mapped_column(Integer)
+    # True only if adaptive tracking was on when the answer was given (app.services.overview).
+    profiling_eligible: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
 
     instance: Mapped[QuestionInstance] = relationship()
