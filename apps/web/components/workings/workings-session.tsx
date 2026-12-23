@@ -31,7 +31,7 @@ function StatusMark({ step }: { step: WorkingsStep }) {
   return <Check aria-hidden className="mt-1 size-4 shrink-0 text-good" />;
 }
 
-function StatusWord({ step }: { step: WorkingsStep }) {
+function StatusWord({ step, expand }: { step: WorkingsStep; expand: boolean }) {
   const s = step.verification_status;
   const [text, tone] =
     s === "VERIFIED" && step.consistent_with_original === "no"
@@ -39,7 +39,7 @@ function StatusWord({ step }: { step: WorkingsStep }) {
       : s === "VERIFIED"
         ? ["Checked", "text-good"]
         : s === "DISPROVED"
-          ? ["Changes the solutions", "text-bad"]
+          ? [expand ? "Changes the value" : "Changes the solutions", "text-bad"]
           : s === "UNVERIFIED"
             ? ["Can’t be checked automatically", "text-muted"]
             : ["Checker unavailable", "text-warn"];
@@ -143,11 +143,11 @@ export function WorkingsSession() {
     };
   }, [attemptParam, withToken]);
 
-  async function start() {
+  async function start(familyId?: string) {
     setBusy(true);
     setError(null);
     try {
-      const a = await withToken(workingsApi.start);
+      const a = await withToken(workingsApi.start, familyId ? { family_id: familyId } : {});
       setAttempt(a);
       router.replace(`/workings?attempt=${a.id}`);
     } catch (e) {
@@ -209,10 +209,15 @@ export function WorkingsSession() {
             {error}
           </p>
         )}
-        <Button onClick={start} disabled={busy}>
-          {busy && <Loader2 className="size-4 animate-spin" />}
-          Start a question
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => start()} disabled={busy}>
+            {busy && <Loader2 className="size-4 animate-spin" />}
+            Start a question
+          </Button>
+          <Button variant="outline" onClick={() => start("ALG-EXPAND-LINEAR")} disabled={busy}>
+            Practise expanding
+          </Button>
+        </div>
       </div>
     );
   }
@@ -241,7 +246,7 @@ export function WorkingsSession() {
                   <p className="text-xs text-muted">You said: {s.claimed_reason}</p>
                 )}
                 <p className="mt-1 text-sm leading-6">
-                  <StatusWord step={s} />
+                  <StatusWord step={s} expand={attempt.kind === "expand"} />
                   <span className="text-muted"> · {s.mathematical_feedback}</span>
                 </p>
                 {s.candidate_operations.length > 0 && (
@@ -278,7 +283,7 @@ export function WorkingsSession() {
               className={inputClass}
               value={line}
               onChange={(e) => setLine(e.target.value)}
-              placeholder="e.g. x + 2 = 7"
+              placeholder={attempt.kind === "expand" ? "e.g. 3x + 6" : "e.g. x + 2 = 7"}
               autoComplete="off"
               spellCheck={false}
               maxLength={120}

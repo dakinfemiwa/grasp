@@ -259,14 +259,15 @@ export interface WorkingsAttempt {
   family_version: number;
   prompt: string;
   start_equation: string;
+  kind: "equation" | "expand";
   status: "in_progress" | "finished";
   steps: WorkingsStep[];
   result: WorkingsResult | null;
 }
 
 export const workingsApi = {
-  start: (token: string | null) =>
-    apiFetch<WorkingsAttempt>("/workings/attempts", { method: "POST", token, body: {} }),
+  start: (token: string | null, question: { family_id?: string; seed?: number } = {}) =>
+    apiFetch<WorkingsAttempt>("/workings/attempts", { method: "POST", token, body: question }),
   get: (token: string | null, id: number) =>
     apiFetch<WorkingsAttempt>(`/workings/attempts/${id}`, { token }),
   submitStep: (
