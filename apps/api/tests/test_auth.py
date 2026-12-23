@@ -70,3 +70,15 @@ def test_rejects_token_signed_by_unknown_key(client: TestClient, make_token: Cal
 def test_rejects_garbage_token(client: TestClient) -> None:
     response = client.get("/api/v1/me", headers=auth("not-a-jwt"))
     assert response.status_code == 401
+
+
+def test_rejection_is_logged_with_expected_and_actual_claims_but_never_the_token(client, make_token, caplog):
+    import logging
+
+    token = make_token(iss="https://other-instance.clerk.accounts.dev")
+    with caplog.at_level(logging.WARNING, logger="grasp.auth"):
+        r = client.get("/api/v1/objectives", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 401
+    text = caplog.text
+    assert "other-instance" in text and "test-instance" in text and "InvalidIssuerError" in text
+    assert token not in text

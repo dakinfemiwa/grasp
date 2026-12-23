@@ -8,6 +8,8 @@ from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
+import logging
+
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -20,6 +22,17 @@ from app.db.session import get_db
 from app.models import User
 
 KeyResolver = Callable[[str], Any]
+log = logging.getLogger("grasp.auth")
+
+
+def _log_rejection(token: str, issuer: str, authorized_parties: list[str], reason: str) -> None:
+    """Say WHY a token was refused, using only non-secret claims (never the token itself)."""
+    try:
+        claims = jwt.decode(token, options={"verify_signature": False})
+        got = {"iss": claims.get("iss"), "azp": claims.get("azp")}
+    except jwt.PyJWTError:
+        got = "not a decodable JWT"
+    log.warning("token rejected: %s. expected iss=%s azp in %s; token has %s", reason, issuer, authorized_parties, got)
 
 
 class TokenVerifier:
@@ -39,10 +52,12 @@ class TokenVerifier:
                 options={"require": ["exp", "iat", "sub", "iss"]},
             )
         except jwt.PyJWTError as exc:
+            _log_rejection(token, self.issuer, self.authorized_parties, type(exc).__name__)
             raise _unauthenticated("Invalid or expired session token.") from exc
         # Clerk sets `azp` to the origin that requested the token; reject tokens minted for other sites.
         azp = claims.get("azp")
         if azp is not None and azp not in self.authorized_parties:
+            _log_rejection(token, self.issuer, self.authorized_parties, "unrecognised azp")
             raise _unauthenticated("Token was issued for an unrecognised origin.")
         return claims
 
