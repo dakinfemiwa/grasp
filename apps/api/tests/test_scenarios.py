@@ -156,7 +156,7 @@ def test_every_template_is_wired_to_the_library(template: Any) -> None:
     default = get_scenario(template.default_scenario)
     assert default.compatibility(template.id, template.version) is not None
     assert compatible_scenarios(template)
-    assert template.spec_refs and all(re.fullmatch(r"OT\d\.\d|\d{1,2}\.\d{1,2}", r) for r in template.spec_refs)
+    assert template.spec_refs and all(re.fullmatch(r"OT\d\.\d|\d{1,2}\.\d{1,2}|[NARGPS]\d{1,2}", r) for r in template.spec_refs)
     assert {c.step for c in template.marking_criteria} == {
         s.step for s in template.mark(*_expected(template, default))
     }

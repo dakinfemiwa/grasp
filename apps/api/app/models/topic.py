@@ -17,3 +17,4 @@ class Topic(Base):
     kind: Mapped[str] = mapped_column(String(20))
     sources: Mapped[list[str]] = mapped_column(JSONType)
     position: Mapped[int] = mapped_column(Integer)
+    levels: Mapped[list[str]] = mapped_column(JSONType, default=list, server_default="[]")

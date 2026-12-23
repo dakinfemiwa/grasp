@@ -11,7 +11,7 @@
 # Prerequisites are sparse and form a DAG: list one only when the later skill cannot be
 # evidenced without the earlier one. Bump catalogue_version when ids or meanings change.
 
-catalogue_version: 2
+catalogue_version: 3
 domain_area: "Pure: Mathematical modelling"
 
 objectives:
@@ -169,3 +169,168 @@ objectives:
     domains: [linear, quadratic, trigonometric]
     evidence_types: [equation, numeric_answer, selection]
     spec_refs: [OT2.1]
+
+  - id: NUM-01
+    title: Apply a percentage change
+    description: Apply a percentage change.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [number]
+    evidence_types: [numeric_answer]
+    spec_refs: ["R9"]
+    domain_area: "Number"
+
+  - id: NUM-02
+    title: Find an original value
+    description: Find an original value.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [number]
+    evidence_types: [numeric_answer]
+    spec_refs: ["R9"]
+    domain_area: "Number"
+
+  - id: ALG-01
+    title: Factorise a quadratic
+    description: Factorise a quadratic.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [algebra]
+    evidence_types: [numeric_answer]
+    spec_refs: ["A4"]
+    domain_area: "Algebra"
+
+  - id: ALG-02
+    title: Solve a quadratic by factorising
+    description: Solve a quadratic by factorising.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [algebra]
+    evidence_types: [numeric_answer]
+    spec_refs: ["A18"]
+    domain_area: "Algebra"
+
+  - id: ALG-03
+    title: Solve linear simultaneous equations
+    description: Solve linear simultaneous equations.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [algebra]
+    evidence_types: [numeric_answer]
+    spec_refs: ["A19"]
+    domain_area: "Algebra"
+
+  - id: GEO-01
+    title: Use Pythagoras' theorem
+    description: Use Pythagoras' theorem.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [geometry]
+    evidence_types: [numeric_answer]
+    spec_refs: ["G20"]
+    domain_area: "Geometry"
+
+  - id: GEO-02
+    title: Use right-angled trigonometry
+    description: Use right-angled trigonometry.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [geometry]
+    evidence_types: [numeric_answer]
+    spec_refs: ["G20"]
+    domain_area: "Geometry"
+
+  - id: CAL-01
+    title: Differentiate a polynomial
+    description: Differentiate a polynomial.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [calculus]
+    evidence_types: [numeric_answer]
+    spec_refs: ["7.2"]
+    domain_area: "Pure: Calculus"
+
+  - id: CAL-02
+    title: Find the gradient of a curve
+    description: Find the gradient of a curve.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [calculus]
+    evidence_types: [numeric_answer]
+    spec_refs: ["7.3"]
+    domain_area: "Pure: Calculus"
+
+  - id: CAL-03
+    title: Integrate a polynomial
+    description: Integrate a polynomial.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [calculus]
+    evidence_types: [numeric_answer]
+    spec_refs: ["8.2"]
+    domain_area: "Pure: Calculus"
+
+  - id: CAL-04
+    title: Evaluate a definite integral
+    description: Evaluate a definite integral.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [calculus]
+    evidence_types: [numeric_answer]
+    spec_refs: ["8.3"]
+    domain_area: "Pure: Calculus"
+
+  - id: EXP-01
+    title: Evaluate a logarithm
+    description: Evaluate a logarithm.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [exponential]
+    evidence_types: [numeric_answer]
+    spec_refs: ["6.3"]
+    domain_area: "Pure: Exponentials and logarithms"
+
+  - id: EXP-02
+    title: Solve an exponential equation
+    description: Solve an exponential equation.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [exponential]
+    evidence_types: [numeric_answer]
+    spec_refs: ["6.5"]
+    domain_area: "Pure: Exponentials and logarithms"
+
+  - id: SEQ-01
+    title: Use the nth term of an arithmetic sequence
+    description: Use the nth term of an arithmetic sequence.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [series]
+    evidence_types: [numeric_answer]
+    spec_refs: ["4.4"]
+    domain_area: "Pure: Sequences and series"
+
+  - id: SEQ-02
+    title: Sum an arithmetic series
+    description: Sum an arithmetic series.
+    success_criteria:
+      - Gives the correct result.
+    prerequisites: []
+    domains: [series]
+    evidence_types: [numeric_answer]
+    spec_refs: ["4.4"]
+    domain_area: "Pure: Sequences and series"

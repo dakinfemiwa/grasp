@@ -14,7 +14,7 @@ RECENT = 3
 
 
 def _fields(t: Topic) -> dict:
-    return {"slug": t.slug, "title": t.title, "description": t.description, "kind": t.kind, "sources": t.sources}
+    return {"slug": t.slug, "title": t.title, "description": t.description, "kind": t.kind, "sources": t.sources, "levels": t.levels}
 
 
 @router.get("/topics", response_model=list[TopicOut])
@@ -28,6 +28,7 @@ def read_overview(db: Session = Depends(get_db), user: User = Depends(get_curren
     recent = sorted((p for p in progress if p.last_at), key=lambda p: p.last_at, reverse=True)[:RECENT]
     return OverviewOut(
         adaptive_enabled=user.adaptive_enabled,
+        level_focus=user.level_focus,
         topics=[
             TopicProgressOut(**_fields(p.topic), questions=p.questions, last_at=p.last_at, confidence=p.confidence)
             for p in progress

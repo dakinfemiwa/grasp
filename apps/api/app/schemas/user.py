@@ -15,17 +15,23 @@ class UserOut(BaseModel):
     created_at: datetime
 
 
+LevelFocus = Literal["all", "gcse", "a_level"]
+
+
 class SettingsOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     adaptive_enabled: bool
     adaptive_changed_at: datetime | None
+    level_focus: LevelFocus
 
 
 class SettingsIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    adaptive_enabled: bool
+    # Either or both may be sent; what is left out is unchanged.
+    adaptive_enabled: bool | None = None
+    level_focus: LevelFocus | None = None
 
 
 class AgreementOut(BaseModel):

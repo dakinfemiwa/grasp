@@ -118,7 +118,7 @@ def test_progress_rejects_more_correct_than_attempts(db: Session) -> None:
 
 def test_catalogue_sync_is_idempotent(db: Session) -> None:
     catalogue = load_catalogue()
-    assert sync_catalogue(db, catalogue) == 11
+    assert sync_catalogue(db, catalogue) == len(catalogue.objectives)
     first = {o.code: o.id for o in db.scalars(select(LearningObjective))}
     edges = db.scalar(select(func.count()).select_from(objective_prerequisites))
 

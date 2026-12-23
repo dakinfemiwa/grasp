@@ -9,10 +9,10 @@ from app.core.config import BACKEND_DIR
 
 MODELLING_CATALOGUE_PATH = BACKEND_DIR / "content" / "objectives" / "modelling.yaml"
 
-ObjectiveId = Annotated[str, StringConstraints(pattern=r"^MOD-\d{2}$")]
+ObjectiveId = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}-\d{2}$")]
 NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-# A Pearson Edexcel 9MA0 (Issue 4) reference: an overarching theme ("OT3.1") or a content number ("2.11").
-SpecRef = Annotated[str, StringConstraints(pattern=r"^(OT\d\.\d|\d{1,2}\.\d{1,2})$")]
+# Pearson Edexcel references: 9MA0 theme ("OT3.1") or content number ("2.11"), or GCSE 1MA1 content ("A19").
+SpecRef = Annotated[str, StringConstraints(pattern=r"^(OT\d\.\d|\d{1,2}\.\d{1,2}|[NARGPS]\d{1,2})$")]
 
 
 class Domain(StrEnum):
@@ -20,6 +20,12 @@ class Domain(StrEnum):
     QUADRATIC = "quadratic"
     TRIGONOMETRIC = "trigonometric"
     INTERPRETATION = "interpretation"
+    NUMBER = "number"
+    ALGEBRA = "algebra"
+    GEOMETRY = "geometry"
+    CALCULUS = "calculus"
+    EXPONENTIAL = "exponential"
+    SERIES = "series"
 
 
 class EvidenceType(StrEnum):
@@ -43,6 +49,7 @@ class Objective(BaseModel):
     domains: list[Domain] = Field(min_length=1)
     evidence_types: list[EvidenceType] = Field(min_length=1)
     spec_refs: list[SpecRef] = Field(default_factory=list)
+    domain_area: NonEmptyText | None = None  # overrides the catalogue's
 
 
 class Catalogue(BaseModel):

@@ -20,6 +20,7 @@ class Topic(BaseModel):
     description: str = Field(min_length=1, max_length=300)
     kind: Literal["workings", "model"]
     sources: list[str] = Field(min_length=1)  # workings family ids, or template ids
+    levels: list[Literal["gcse", "gcse_higher", "a_level"]] = Field(min_length=1)
 
 
 class TopicCatalogue(BaseModel):

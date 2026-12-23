@@ -192,7 +192,7 @@ def test_evidence_summary_counts_per_objective_and_is_per_user(
 ) -> None:
     empty = client.get("/api/v1/practice/evidence/summary", headers=headers).json()
     assert empty["total_attempts"] == 0 and empty["recent"] == []
-    assert len(empty["objectives"]) == 11 and all(o["last_outcome"] is None for o in empty["objectives"])
+    assert len(empty["objectives"]) == len(load_catalogue().objectives) and all(o["last_outcome"] is None for o in empty["objectives"])
     assert "not an estimate of mastery" in empty["note"]
 
     instance = create(client, headers)

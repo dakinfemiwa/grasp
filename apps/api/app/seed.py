@@ -28,7 +28,7 @@ def sync_catalogue(db: Session, catalogue: Catalogue) -> int:
         if objective is None:
             objective = LearningObjective(code=item.id)
             db.add(objective)
-        objective.domain_area = catalogue.domain_area
+        objective.domain_area = item.domain_area or catalogue.domain_area
         objective.title = item.title
         objective.description = item.description
         objective.success_criteria = list(item.success_criteria)
@@ -67,7 +67,7 @@ def sync_topics(db: Session, catalogue: TopicCatalogue) -> int:
             topic = Topic(slug=item.slug)
             db.add(topic)
         topic.title, topic.description, topic.kind = item.title, item.description, item.kind
-        topic.sources, topic.position = list(item.sources), position
+        topic.sources, topic.position, topic.levels = list(item.sources), position, list(item.levels)
     for stale in existing.values():  # nothing references a topic row: student work records its source
         db.delete(stale)
     db.commit()

@@ -29,7 +29,12 @@ def read_settings(user: User = Depends(get_current_user)) -> User:
 @router.put("/me/settings", response_model=SettingsOut)
 def update_settings(body: SettingsIn, db: Session = Depends(get_db), user: User = Depends(_settings_user)) -> User:
     """Turning adaptive tracking off deletes what was inferred. Marked work is kept."""
-    return set_adaptive(db, user.id, body.adaptive_enabled)
+    if body.level_focus is not None:
+        user.level_focus = body.level_focus
+        db.commit()
+    if body.adaptive_enabled is not None:
+        return set_adaptive(db, user.id, body.adaptive_enabled)
+    return user
 
 
 class UnderAge(HTTPException):

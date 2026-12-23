@@ -10,6 +10,7 @@ class TopicOut(BaseModel):
     description: str
     kind: Literal["workings", "model"]
     sources: list[str]
+    levels: list[Literal["gcse", "gcse_higher", "a_level"]]
 
 
 class TopicProgressOut(TopicOut):
@@ -20,5 +21,6 @@ class TopicProgressOut(TopicOut):
 
 class OverviewOut(BaseModel):
     adaptive_enabled: bool
+    level_focus: Literal["all", "gcse", "a_level"]
     topics: list[TopicProgressOut]  # menu order
     recent: list[str]  # slugs, most recent first

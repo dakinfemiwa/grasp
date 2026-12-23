@@ -1,0 +1,115 @@
+# One plain wording for each step-by-step practice template. Draft until a teacher has reviewed it.
+
+scenarios:
+  - id: SCN-PRACTICE-PERCENT
+    version: 1
+    title: Percentages
+    description: Exam-style practice question.
+    entities: [question]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: GCSE-PERCENT
+        version: 1
+        slots: {}
+
+  - id: SCN-PRACTICE-FACTORISE
+    version: 1
+    title: Factorising
+    description: Exam-style practice question.
+    entities: [question]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: GCSE-FACTORISE
+        version: 1
+        slots: {}
+
+  - id: SCN-PRACTICE-SIMULTANEOUS
+    version: 1
+    title: Simultaneous equations
+    description: Exam-style practice question.
+    entities: [question]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: GCSE-SIMULTANEOUS
+        version: 1
+        slots: {}
+
+  - id: SCN-PRACTICE-TRIANGLE
+    version: 1
+    title: Right-angled triangle
+    description: Exam-style practice question.
+    entities: [question]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: GCSE-TRIANGLE
+        version: 1
+        slots: {}
+
+  - id: SCN-PRACTICE-DIFFERENTIATE
+    version: 1
+    title: Differentiation
+    description: Exam-style practice question.
+    entities: [question]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: AL-DIFFERENTIATE
+        version: 1
+        slots: {}
+
+  - id: SCN-PRACTICE-INTEGRATE
+    version: 1
+    title: Integration
+    description: Exam-style practice question.
+    entities: [question]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: AL-INTEGRATE
+        version: 1
+        slots: {}
+
+  - id: SCN-PRACTICE-LOGS
+    version: 1
+    title: Logarithms
+    description: Exam-style practice question.
+    entities: [question]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: AL-LOGS
+        version: 1
+        slots: {}
+
+  - id: SCN-PRACTICE-ARITHMETIC
+    version: 1
+    title: Sequences
+    description: Exam-style practice question.
+    entities: [question]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: AL-ARITHMETIC
+        version: 1
+        slots: {}
+

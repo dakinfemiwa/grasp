@@ -21,7 +21,7 @@ def test_objectives_return_catalogue_with_prerequisites(
 
     assert response.status_code == 200
     body = response.json()
-    assert [o["id"] for o in body] == [f"MOD-{n:02d}" for n in range(1, 12)]
+    assert [o["id"] for o in body if o["id"].startswith("MOD-")] == [f"MOD-{n:02d}" for n in range(1, 12)]
     by_id = {o["id"]: o for o in body}
     assert by_id["MOD-05"]["prerequisites"] == ["MOD-02", "MOD-03"]
     assert by_id["MOD-01"]["prerequisites"] == []
