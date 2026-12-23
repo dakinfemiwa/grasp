@@ -59,3 +59,12 @@ test("a student can focus on one level", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Differentiation/ })).toBeVisible();
 });
 
+test("a student can download their data, and deleting needs the typed word", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/settings");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download my data" }).click();
+  expect((await download).suggestedFilename()).toBe("grasp-my-data.json");
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeDisabled();
+});
+

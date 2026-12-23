@@ -31,7 +31,7 @@ export default function TermsPage() {
             injury caused by negligence.
           </p>,
         ],
-        ["Ending your account", <p key="g">You can ask us to delete your account at any time. We may suspend an account that breaks these terms.</p>],
+        ["Ending your account", <p key="g">You can delete your account at any time in Settings. We may suspend an account that breaks these terms.</p>],
         ["Law and contact", <p key="h">The law of England and Wales applies, without removing protections you have where you live. Contact: {CONTACT}.</p>],
       ]}
     />

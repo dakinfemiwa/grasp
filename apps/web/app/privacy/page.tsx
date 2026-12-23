@@ -56,8 +56,9 @@ export default function PrivacyPage() {
           "Your rights",
           <>
             <p>
-              You can ask for a copy of your data, to have it corrected or deleted, or to object to or limit how we use it. Email{" "}
-              {CONTACT}. We normally reply within one month.
+              In Settings you can download a copy of your data or delete your account, which takes effect straight away. You can
+              also ask us to correct your data, or object to or limit how we use it. Email {CONTACT}. We normally reply within
+              one month.
             </p>
             <p>
               You can complain to the Information Commissioner’s Office at{" "}

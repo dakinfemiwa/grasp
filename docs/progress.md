@@ -85,3 +85,7 @@ Details and limits: `docs/diagnosis.md`.
 ## Levels and eight new topics (2026-12-23)
 - 13 topics with GCSE / A Level labels and a level focus (migration 0012, not yet on Neon).
 - New generators: percentages, factorising, simultaneous equations, triangles, differentiation, integration, logarithms, arithmetic sequences. All draft, awaiting teacher review.
+
+## Data rights and retention (2026-12-23)
+- Download and delete my account; 12-month deletion job, off unless RETENTION_DELETE_ENABLED=true (migration 0013, not yet on Neon).
+- Leftover Convex settings removed from the web env file (the code went in October). Neon holds all app data.

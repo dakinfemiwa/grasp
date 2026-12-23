@@ -1,5 +1,6 @@
 import { AdaptiveSetting } from "@/components/settings/adaptive-setting";
 import { LevelSetting } from "@/components/settings/level-setting";
+import { YourData } from "@/components/settings/your-data";
 import { SiteHeader } from "@/components/site-header";
 
 export default function SettingsPage() {
@@ -13,6 +14,9 @@ export default function SettingsPage() {
         </div>
         <div className="mt-10 border-t border-rule pt-8">
           <AdaptiveSetting />
+        </div>
+        <div className="mt-10 border-t border-rule pt-8">
+          <YourData />
         </div>
       </main>
     </>

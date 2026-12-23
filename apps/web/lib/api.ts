@@ -385,6 +385,11 @@ export const agreementApi = {
     apiFetch<Agreement>("/me/agreement", { method: "POST", token, body }),
 };
 
+export const accountApi = {
+  export: (token: string | null) => apiFetch<Record<string, unknown>>("/me/export", { token }),
+  remove: (token: string | null) => apiFetch<void>("/me", { method: "DELETE", token, body: { confirm: "delete" } }),
+};
+
 export const topicsApi = {
   overview: (token: string | null) => apiFetch<Overview>("/students/me/overview", { token }),
 };
