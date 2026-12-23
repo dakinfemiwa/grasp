@@ -1,4 +1,5 @@
 import { EvidenceTable } from "@/components/evidence";
+import { SkillsSummary } from "@/components/skills-summary";
 import { SiteHeader } from "@/components/site-header";
 
 export default function ProgressPage() {
@@ -12,6 +13,9 @@ export default function ProgressPage() {
         </p>
         <div className="mt-8">
           <EvidenceTable />
+        </div>
+        <div className="mt-14 border-t border-rule pt-8">
+          <SkillsSummary />
         </div>
       </main>
     </>

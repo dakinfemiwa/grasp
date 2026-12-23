@@ -289,6 +289,31 @@ export const workingsApi = {
     apiFetch<WorkingsResult>(`/workings/attempts/${id}/finish`, { method: "POST", token }),
 };
 
+// --- Diagnosis; mirrors apps/api/app/schemas/diagnosis.py -------------------------------------
+
+export interface NextQuestion {
+  family_id: string;
+  seed: number;
+  title: string;
+  reason_label: string;
+}
+
+export interface KnowledgeSummary {
+  skills: {
+    id: string;
+    title: string;
+    status: "not_enough_evidence" | "developing" | "secure";
+    evidence_count: number;
+  }[];
+  worth_checking: { id: string; title: string }[];
+  note: string;
+}
+
+export const diagnosisApi = {
+  next: (token: string | null) => apiFetch<NextQuestion>("/diagnosis/next", { token }),
+  knowledge: (token: string | null) => apiFetch<KnowledgeSummary>("/students/me/knowledge", { token }),
+};
+
 /** Human-readable text for an ApiError, including 422 field details. */
 export function describeApiError(error: unknown): string {
   if (!(error instanceof ApiError)) return "Something went wrong.";

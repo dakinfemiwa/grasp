@@ -12,6 +12,8 @@ from app.core.config import Settings, get_settings
 from app.core.ratelimit import limited
 from app.db.session import SessionLocal
 from app.db.session import get_db
+from app.diagnosis.select import open_decision
+from app.diagnosis.service import observe_step
 from app.mathematics.parse import ParseError
 from app.mathematics.rules import LABELS, Candidate
 from app.models import User, WorkingsAttempt, WorkingsStep
@@ -183,6 +185,8 @@ def create_attempt(
         family_version=question.family_version,
         seed=question.seed,
         start_equation=question.start_equation,
+        # Decided by the server: only a question it recommended counts as diagnostic.
+        purpose="diagnostic" if open_decision(db, user.id, question.family_id, question.seed) else "practice",
     )
     db.add(attempt)
     db.commit()
@@ -223,8 +227,10 @@ def post_step(
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
     if not outcome.created:
         response.status_code = status.HTTP_200_OK
-    elif kernel is not None:
-        background.add_task(kernel, outcome.step.id)
+    else:
+        observe_step(db, attempt, outcome.step)
+        if kernel is not None:
+            background.add_task(kernel, outcome.step.id)
     return step_out(outcome.step)
 
 

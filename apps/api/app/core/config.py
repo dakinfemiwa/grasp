@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_steps_per_minute: int = 40
     rate_limit_finish_per_minute: int = 20
+    rate_limit_diagnosis_per_minute: int = 30
     rate_limit_attempts_per_hour: int = 30
     rate_limit_practice_per_minute: int = 60
     max_request_body_bytes: int = 16_384

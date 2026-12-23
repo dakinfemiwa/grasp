@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   describeApiError,
+  diagnosisApi,
   type WorkingsAttempt,
   type WorkingsResult,
   type WorkingsStep,
@@ -157,6 +158,21 @@ export function WorkingsSession() {
     }
   }
 
+  async function startRecommended() {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await withToken(diagnosisApi.next);
+      const a = await withToken(workingsApi.start, { family_id: next.family_id, seed: next.seed });
+      setAttempt(a);
+      router.replace(`/workings?attempt=${a.id}`);
+    } catch (e) {
+      setError(describeApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!attempt || !line.trim()) return;
@@ -216,6 +232,9 @@ export function WorkingsSession() {
           </Button>
           <Button variant="outline" onClick={() => start("ALG-EXPAND-LINEAR")} disabled={busy}>
             Practise expanding
+          </Button>
+          <Button variant="outline" onClick={startRecommended} disabled={busy}>
+            Practise something next
           </Button>
         </div>
       </div>

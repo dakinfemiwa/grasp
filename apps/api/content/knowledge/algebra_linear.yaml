@@ -44,6 +44,9 @@ rule_skills:
 # A correct final answer with no visible method is WEAK evidence for this skill only.
 family_outcomes:
   - {family_id: LIN-BRACKET-SOLVE, skill: algebra.solve.linear.brackets}
+  - {family_id: ALG-EXPAND-LINEAR, skill: algebra.expand.single_bracket}
+  - {family_id: ALG-EXPAND-NEGATIVE, skill: algebra.expand.single_bracket}
+  - {family_id: ALG-EXPAND-NUMERIC, skill: algebra.expand.single_bracket}
 
 misconceptions:
   - id: algebra.expand.first_term_only
