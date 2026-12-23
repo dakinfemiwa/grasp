@@ -1,3 +1,4 @@
+import logging
 import secrets
 from collections.abc import Callable
 from contextlib import contextmanager
@@ -22,12 +23,14 @@ from app.schemas.workings import MAX_SEED, AttemptOut, CandidateOut, CreateAttem
 from app.verification import ExactVerifier, Status, Verifier
 from app.verification.lean_client import LeanVerifier
 from app.workings.families import KIND_EXPAND, kind_of
+from app.workings import strategy
 from app.workings.kernel import run_kernel_checks
 from app.workings.questions import FAMILY_ID, generate
 from app.workings.rubric import MarkResult
 from app.workings.service import StepConflict, current_result, finish_attempt, submit_step
 
 router = APIRouter(prefix="/workings", tags=["workings"])
+log = logging.getLogger("grasp.workings")
 
 # Each verified line runs the checker, so steps get the tightest budget.
 _new_attempt_user = limited("workings.attempts", lambda s: s.rate_limit_attempts_per_hour, 3600)
@@ -156,7 +159,11 @@ def result_out(r: MarkResult) -> ResultOut:
     )
 
 
-def attempt_out(attempt: WorkingsAttempt) -> AttemptOut:
+def _with_notes(result: ResultOut, notes: list[str]) -> ResultOut:
+    return result.model_copy(update={"strategy_notes": [*result.strategy_notes, *notes]})
+
+
+def attempt_out(db: Session, attempt: WorkingsAttempt) -> AttemptOut:
     question = generate(attempt.seed, attempt.family_id)
     return AttemptOut(
         id=attempt.id,
@@ -167,7 +174,8 @@ def attempt_out(attempt: WorkingsAttempt) -> AttemptOut:
         kind=kind_of(attempt.family_id),
         status=attempt.status,
         steps=[step_out(s) for s in attempt.steps],
-        result=result_out(current_result(attempt)) if attempt.status == "finished" else None,
+        result=_with_notes(result_out(current_result(attempt)), strategy.stored(db, attempt))
+        if attempt.status == "finished" else None,
     )
 
 
@@ -192,12 +200,12 @@ def create_attempt(
     db.add(attempt)
     db.commit()
     db.refresh(attempt)
-    return attempt_out(attempt)
+    return attempt_out(db, attempt)
 
 
 @router.get("/attempts/{attempt_id}", response_model=AttemptOut)
 def get_attempt(attempt_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> AttemptOut:
-    return attempt_out(_owned_attempt(db, attempt_id, user))
+    return attempt_out(db, _owned_attempt(db, attempt_id, user))
 
 
 @router.post("/attempts/{attempt_id}/steps", response_model=StepOut, status_code=status.HTTP_201_CREATED)
@@ -244,4 +252,12 @@ def post_step(
 @router.post("/attempts/{attempt_id}/finish", response_model=ResultOut)
 def finish(attempt_id: int, db: Session = Depends(get_db), user: User = Depends(_finish_user)) -> ResultOut:
     """Idempotent. Marks from stored evidence only; later lines can no longer be added."""
-    return result_out(finish_attempt(db, _owned_attempt(db, attempt_id, user)))
+    attempt = _owned_attempt(db, attempt_id, user)
+    result = result_out(finish_attempt(db, attempt))
+    try:
+        notes = strategy.record(db, attempt)
+    except Exception:  # remarks are extra; they must never cost a student their result
+        db.rollback()
+        log.exception("strategy evaluation failed for attempt id=%s", attempt_id)
+        notes = []
+    return _with_notes(result, notes)
