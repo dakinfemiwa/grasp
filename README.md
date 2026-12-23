@@ -18,7 +18,7 @@ Next.js 16 (app/, components/, lib/api.ts)  ──Clerk JWT──▶  FastAPI /a
                                                      Neon Postgres (SQLAlchemy + Alembic)
 ```
 
-- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS, small UI primitives in `components/ui/`, Clerk for sign-in. Pages: dashboard `/`, `/practice`, `/progress`. All backend calls go through `lib/api.ts` with the Clerk session token.
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS, small UI primitives in `components/ui/`, Clerk for sign-in. Pages: account overview `/`, topic menu `/practice` (and `/practice/[topic]`), `/progress`, `/settings`. All backend calls go through `lib/api.ts` with the Clerk session token.
 - **Backend:** FastAPI modular monolith, versioned REST (`/api/v1`), structured errors `{"error": {code, message, details?}}`. Clerk session JWTs are verified server-side (`app/core/auth.py`); the backend never trusts a client-supplied user id.
 - **Database:** Neon Postgres via SQLAlchemy 2 and Alembic (pooled URL for the app, direct URL for migrations).
 - **No LLM at runtime.** Parameter generation, constraints, solutions, validation and marking are deterministic Python.
@@ -47,9 +47,13 @@ Thirteen scenarios cover gardens, workshops, marquees, sports grounds, taxi fare
 
 **Review status.** Templates and scenarios start as `draft`. Only `approved` content is served outside `ENVIRONMENT=development`. Every item is currently `draft`: a teacher must review it before production. **Set `ENVIRONMENT=production` when deploying**, because the default is `development`.
 
+### Topics and adaptive practice
+
+Students choose a topic (`apps/api/content/topics/topics.yaml`, synced by `python -m app.seed`); templates and question families are only what generate its questions. Estimates about a student are made only after they turn adaptive practice on in `/settings`, only from work done while it is on, and are deleted when they turn it off.
+
 ### Step-by-step workings, diagnosis and hints
 
-`/workings` takes solutions one line at a time (linear equations with a bracket, and expansions), checks each line, marks against a versioned rubric, keeps cautious skill estimates and can suggest the next question. Design, limits and measured (synthetic-only) results: [docs/diagnosis.md](docs/diagnosis.md). Open questions: [docs/research-needed.md](docs/research-needed.md).
+The algebra topics take solutions one line at a time (linear equations with a bracket, and expansions), checks each line, marks against a versioned rubric, keeps cautious skill estimates and can suggest the next question. Design, limits and measured (synthetic-only) results: [docs/diagnosis.md](docs/diagnosis.md). Open questions: [docs/research-needed.md](docs/research-needed.md).
 
 ```powershell
 # from apps/api

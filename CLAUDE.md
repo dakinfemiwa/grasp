@@ -65,6 +65,9 @@ Separate from the structured-answer flow above. `app/mathematics/` (AST, parser,
 ### Diagnosis, interpretation, teaching (`docs/diagnosis.md`)
 `app/diagnosis/` turns verified/disproved lines into append-only evidence; skill and misconception beliefs are projections rebuilt from it (`python -m app.diagnosis.rebuild`). Content: `content/knowledge/` (hashed onto every event) and `content/teaching/`. Students get coarse labels, never probabilities. Question families live in `app/workings/families.py` (`equation` and `expand`); use `step.demonstrated`, not `step.interpretations`, for what a line shows (the latter also holds the student's claim). `app/interpretation/`: `INTERPRETER=grammar` stays off by default until the human held-out set has been measured; never tune on that set.
 
+### Topics, overview and the adaptive opt-in
+The practice menu is `apps/api/content/topics/topics.yaml`, synced to the `topics` table by `python -m app.seed`. Templates and question families only generate questions for a topic; each belongs to exactly one. `/` is the account overview, `/practice/[topic]` is where students practise, and `/workings` redirects there. Adaptive tracking is off by default: anything that infers something about a student must go through `app/diagnosis/consent.py` and use only rows marked `profiling_eligible`.
+
 ### Backend conventions
 - Rate limits and the body-size cap live in `app/core/ratelimit.py` (`limited(...)` dependency replaces `get_current_user` on write routes). The limiter is per-process; tests clear it via an autouse fixture.
 - `app/main.py` holds `create_app()`. `app/api/v1/router.py` is the single versioned router.
@@ -72,10 +75,10 @@ Separate from the structured-answer flow above. `app/mathematics/` (AST, parser,
 - Auth (`core/auth.py`) verifies Clerk RS256 session JWTs against JWKS: `iss` must equal `CLERK_ISSUER` and `azp` must be in `FRONTEND_URL`. `get_current_user` gets or creates a user by `sub`. Never accept a client-supplied user id.
 - Review status: content is `draft` → `reviewed` → `approved`. Drafts are served only when `ENVIRONMENT=development`, which is the default. Everything is currently `draft`.
 - Settings (`core/config.py`) read `apps/api/.env` first, then the repo-root `.env` written by `neon env pull`. Later files win, and real env vars beat both. The app uses the pooled `DATABASE_URL`. Alembic uses `DATABASE_URL_UNPOOLED`. `postgres://` URLs are rewritten to `postgresql+psycopg://`.
-- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0008_…`). Destructive steps refuse to run when tables contain data.
+- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0010_…`). Destructive steps refuse to run when tables contain data.
 
 ### Frontend conventions
-- Next.js 16 conventions apply. `proxy.ts` replaces `middleware.ts` and protects `/`, `/practice` and `/progress` with Clerk. In Clerk v7, `<SignedIn>`/`<SignedOut>` are gone; use `<Show when=…>`.
+- Next.js 16 conventions apply. `proxy.ts` replaces `middleware.ts` and protects `/`, `/practice`, `/progress`, `/workings` and `/settings` with Clerk. In Clerk v7, `<SignedIn>`/`<SignedOut>` are gone; use `<Show when=…>`.
 - All backend calls go through `apiFetch` / `practiceApi` in `lib/api.ts`. Its types mirror the backend Pydantic schemas in `apps/api/app/schemas/`, so update both together. Client components get the token through `useWithToken()` (`lib/use-practice-api.ts`).
 - UI primitives are in `components/ui/` (shadcn-style, Tailwind v4). The practice form is generated from each template's `response_fields` (choice, expression, equation, number, number_list).
 

@@ -350,6 +350,27 @@ export const settingsApi = {
     apiFetch<Settings>("/me/settings", { method: "PUT", token, body: { adaptive_enabled } }),
 };
 
+export interface TopicProgress {
+  slug: string;
+  title: string;
+  description: string;
+  kind: "workings" | "model";
+  sources: string[];
+  questions: number;
+  last_at: string | null;
+  confidence: "not_enough" | "developing" | "secure" | null;
+}
+
+export interface Overview {
+  adaptive_enabled: boolean;
+  topics: TopicProgress[];
+  recent: string[];
+}
+
+export const topicsApi = {
+  overview: (token: string | null) => apiFetch<Overview>("/students/me/overview", { token }),
+};
+
 export const diagnosisApi = {
   next: (token: string | null) => apiFetch<NextQuestion>("/diagnosis/next", { method: "POST", token }),
   knowledge: (token: string | null) => apiFetch<KnowledgeSummary>("/students/me/knowledge", { token }),

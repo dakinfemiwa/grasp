@@ -47,7 +47,7 @@ export function SkillsSummary() {
           ) : seen.length === 0 ? (
             <p className="mt-4 text-sm text-muted">
               Nothing yet.{" "}
-              <Link href="/workings" className="text-accent underline underline-offset-4">
+              <Link href="/practice" className="text-accent underline underline-offset-4">
                 Write some working
               </Link>{" "}
               to see it here.

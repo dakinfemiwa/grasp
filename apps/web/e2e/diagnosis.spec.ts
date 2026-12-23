@@ -9,7 +9,7 @@ test.describe.configure({ timeout: 90_000 });
 /** Starts an equation question whose bracket has a factor above 1, so dropping it is a real slip. */
 async function startBracketQuestion(page: Page) {
   for (let i = 0; i < 6; i++) {
-    await page.goto("/workings");
+    await page.goto("/practice/linear-equations");
     await page.getByRole("button", { name: "Start a question" }).click();
     await expect(page).toHaveURL(/attempt=\d+/);
     const prompt = await page.locator("p.font-serif").first().innerText();
@@ -31,7 +31,7 @@ test("with adaptive practice off, nothing is estimated or recommended", async ({
   await signIn(page);
   await page.goto("/settings");
   await expect(page.getByRole("status")).toContainText("Adaptive practice is off.");
-  await page.goto("/workings");
+  await page.goto("/practice/linear-equations");
   await expect(page.getByRole("button", { name: "Start a question" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Practise something next" })).toHaveCount(0);
   await page.goto("/progress");
@@ -41,7 +41,7 @@ test("with adaptive practice off, nothing is estimated or recommended", async ({
 test("a recommended question opens and its evidence shows as cautious labels", async ({ page }) => {
   await signIn(page);
   await turnAdaptiveOn(page);
-  await page.goto("/workings");
+  await page.goto("/practice/linear-equations");
   await page.getByRole("button", { name: "Practise something next" }).click();
   await expect(page).toHaveURL(/attempt=\d+/);
   await enterLine(page, "0", 1); // the first recommendation for a new student is an expression question
@@ -71,8 +71,8 @@ test("a hint is offered only after the same slip on two questions", async ({ pag
 
 test("an operation can be picked from the list", async ({ page }) => {
   await signIn(page);
-  await page.goto("/workings");
-  await page.getByRole("button", { name: "Practise expanding" }).click();
+  await page.goto("/practice/expanding-brackets");
+  await page.getByRole("button", { name: "Start a question" }).click();
   await expect(page).toHaveURL(/attempt=\d+/);
   await page.getByLabel("Operation").selectOption("algebra.expand_brackets");
   await enterLine(page, "0", 1);

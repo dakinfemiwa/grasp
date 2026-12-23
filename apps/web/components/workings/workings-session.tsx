@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Clock, Loader2, Minus, X } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -144,9 +144,10 @@ function HelpPanel({ help, busy, onPractise }: { help: WorkingsHelp; busy: boole
   );
 }
 
-export function WorkingsSession() {
+export function WorkingsSession({ families }: { families: string[] }) {
   const withToken = useWithToken();
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
   const attemptParam = Number(params.get("attempt")) || null;
 
@@ -195,7 +196,7 @@ export function WorkingsSession() {
     try {
       const a = await withToken(workingsApi.start, familyId ? { family_id: familyId } : {});
       setAttempt(a);
-      router.replace(`/workings?attempt=${a.id}`);
+      router.replace(`${pathname}?attempt=${a.id}`);
     } catch (e) {
       setError(describeApiError(e));
     } finally {
@@ -210,7 +211,7 @@ export function WorkingsSession() {
       const next = await withToken(diagnosisApi.next);
       const a = await withToken(workingsApi.start, { family_id: next.family_id, seed: next.seed });
       setAttempt(a);
-      router.replace(`/workings?attempt=${a.id}`);
+      router.replace(`${pathname}?attempt=${a.id}`);
     } catch (e) {
       setError(describeApiError(e));
     } finally {
@@ -295,12 +296,9 @@ export function WorkingsSession() {
           </p>
         )}
         <div className="flex flex-wrap gap-3">
-          <Button onClick={() => start()} disabled={busy}>
+          <Button onClick={() => start(families[Math.floor(Math.random() * families.length)])} disabled={busy}>
             {busy && <Loader2 className="size-4 animate-spin" />}
             Start a question
-          </Button>
-          <Button variant="outline" onClick={() => start("ALG-EXPAND-LINEAR")} disabled={busy}>
-            Practise expanding
           </Button>
           {adaptive && (
             <Button variant="outline" onClick={startRecommended} disabled={busy}>
@@ -460,7 +458,7 @@ export function WorkingsSession() {
 
       {finished && attempt.result && <ResultPanel result={attempt.result} />}
       {finished && (
-        <Button className="mt-6" variant="outline" onClick={() => router.push("/workings")}>
+        <Button className="mt-6" variant="outline" onClick={() => router.push(pathname)}>
           Try another question
         </Button>
       )}

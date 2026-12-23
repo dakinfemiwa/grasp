@@ -16,7 +16,7 @@ export async function signIn(page: Page) {
 
 export async function startQuestion(page: Page) {
   await signIn(page);
-  await page.goto("/workings");
+  await page.goto("/practice/linear-equations");
   await page.getByRole("button", { name: "Start a question" }).click();
   await expect(page).toHaveURL(/attempt=\d+/);
   const prompt = await page.locator("p.font-serif").first().innerText();

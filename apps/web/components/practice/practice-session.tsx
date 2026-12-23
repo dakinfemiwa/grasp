@@ -139,7 +139,7 @@ function FieldInput({
   );
 }
 
-export function PracticeSession() {
+export function PracticeSession({ templateId }: { templateId: string }) {
   const withToken = useWithToken();
   const [objectives, setObjectives] = useState<Record<string, Objective>>({});
   const [instance, setInstance] = useState<QuestionInstance | null>(null);
@@ -160,15 +160,11 @@ export function PracticeSession() {
     };
   }, [withToken]);
 
-  /** The server picks the model. A variation stays on the current one; a new question moves off it. */
-  async function newQuestion({ variation = false } = {}) {
+  async function newQuestion() {
     setBusy(true);
     setError(null);
     try {
-      const next = await withToken(
-        practiceApi.createInstance,
-        variation ? { template_id: instance?.template_id } : { avoid_template_id: instance?.template_id },
-      );
+      const next = await withToken(practiceApi.createInstance, { template_id: templateId });
       setInstance(next);
       setValues({});
       setHintsUsed([]);
@@ -222,7 +218,6 @@ export function PracticeSession() {
           {busy && !result ? <Loader2 className="size-4 animate-spin" /> : <Shuffle className="size-4" />}
           {instance ? "Next question" : "Start a question"}
         </Button>
-        <p className="text-sm text-muted">Each question decides which model you need.</p>
       </div>
 
       {error && (
@@ -349,8 +344,8 @@ export function PracticeSession() {
             <Button variant="outline" onClick={tryAgain} disabled={busy}>
               <RefreshCw className="size-4" /> Try this question again
             </Button>
-            <Button onClick={() => newQuestion({ variation: true })} disabled={busy}>
-              <Shuffle className="size-4" /> Try a variation
+            <Button onClick={() => newQuestion()} disabled={busy}>
+              <Shuffle className="size-4" /> Another question
             </Button>
           </div>
         </section>
