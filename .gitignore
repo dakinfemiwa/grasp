@@ -58,3 +58,8 @@ compose.override.yml
 
 # agent tooling: reinstall from skills-lock.json, never commit local settings
 .claude/
+
+# Playwright output
+test-results/
+playwright-report/
+.next-e2e/

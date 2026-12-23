@@ -114,6 +114,13 @@ The generic pipeline rejects a template whose expected answer isn't marked fully
 
 Add an entry to a YAML file in `apps/api/content/scenarios/`: id `SCN-…`, version, description, entities, relationships, assumptions, presentation, `review_status`, and for each compatible template version its `slots` and optional `bounds`. The library is validated at load against the template registry: slots must fit the template's `Slots` model, and bounds may only narrow parameter ranges. Wording must not reveal the model or a solution; the per-template checks enforce this for each generated prompt.
 
+## Browser tests
+
+Playwright, from `apps/web/`: `npm run test:e2e`. It starts its own throwaway API (SQLite file `apps/api/e2e-test.db`, never Neon or Docker) on port 8100 and its own web server on port 3100 in `.next-e2e`, so it does not clash with a dev server you have open. First time only: `npx playwright install chromium`.
+
+- Signed-out tests always run.
+- Signed-in scenarios (both solution routes, wrong line, resume, finish, keyboard entry) need a Clerk test user in the development instance. Set `E2E_CLERK_USER_EMAIL` to that user's email; sign-in uses Clerk's testing helper with the secret key already in `apps/web/.env.local` (never printed), so no password is needed. Without the variable they are skipped.
+
 ## Quality checks
 
 ```powershell

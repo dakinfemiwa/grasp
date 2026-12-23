@@ -1,0 +1,41 @@
+import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
+import { expect, type Page } from "@playwright/test";
+
+export const TEST_EMAIL = process.env.E2E_CLERK_USER_EMAIL;
+
+/** Signs in through Clerk's testing helper (no password needed; uses the secret key from .env.local). */
+export async function signIn(page: Page) {
+  await setupClerkTestingToken({ page });
+  await page.goto("/sign-in");
+  await clerk.signIn({ page, emailAddress: TEST_EMAIL! });
+}
+
+export async function startQuestion(page: Page) {
+  await signIn(page);
+  await page.goto("/workings");
+  await page.getByRole("button", { name: "Start a question" }).click();
+  await expect(page).toHaveURL(/attempt=\d+/);
+  const prompt = await page.locator("p.font-serif").first().innerText();
+  const m = prompt.match(/Solve (\d+)\(x ([+-]) (\d+)\) = (-?\d+)\./);
+  if (!m) throw new Error(`Unexpected question text: ${prompt}`);
+  const a = Number(m[1]);
+  const b = (m[2] === "+" ? 1 : -1) * Number(m[3]);
+  const c = Number(m[4]);
+  return { a, b, c, x: c / a - b };
+}
+
+const sign = (n: number) => (n >= 0 ? `+ ${n}` : `- ${-n}`);
+
+/** Both routes from the brief, derived from the question's own numbers. */
+export function routes({ a, b, c, x }: { a: number; b: number; c: number; x: number }) {
+  return {
+    divideFirst: [`x ${sign(b)} = ${c / a}`, `x = ${x}`],
+    expandFirst: [`${a}x ${sign(a * b)} = ${c}`, `${a}x = ${c - a * b}`, `x = ${x}`],
+  };
+}
+
+export async function enterLine(page: Page, line: string, nth: number) {
+  await page.getByLabel(`Line ${nth}`).fill(line);
+  await page.getByRole("button", { name: "Check this line" }).click();
+  await expect(page.getByRole("list", { name: "Your lines" }).locator("li")).toHaveCount(nth + 1);
+}
