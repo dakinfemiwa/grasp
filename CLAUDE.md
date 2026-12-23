@@ -62,6 +62,9 @@ Templates sample independent values and **derive** the dependent ones, so a clea
 ### Workings (step-by-step solutions)
 Separate from the structured-answer flow above. `app/mathematics/` (AST, parser, exact polynomials, rule matching) must stay independent of the database and curriculum. `app/verification/` is the versioned verifier contract: today `ExactVerifier` (Python, exact rationals, not kernel-checked); Lean is a later second implementation. A failed proof search is never DISPROVED and a verifier error/timeout is never a student error. Students never receive counterexamples. Endpoints are under `/api/v1/workings` (attempts, steps, finish). Marking is `app/workings/rubric.py`: a pure, versioned function of stored evidence; checker failures are `pending`, never lost marks. Each finish stores an append-only `workings_mark_runs` row (`python -m app.workings.remark` re-marks with a new rubric version). The student page is `/workings` in `apps/web`.
 
+### Diagnosis, interpretation, teaching (`docs/diagnosis.md`)
+`app/diagnosis/` turns verified/disproved lines into append-only evidence; skill and misconception beliefs are projections rebuilt from it (`python -m app.diagnosis.rebuild`). Content: `content/knowledge/` (hashed onto every event) and `content/teaching/`. Students get coarse labels, never probabilities. Question families live in `app/workings/families.py` (`equation` and `expand`); use `step.demonstrated`, not `step.interpretations`, for what a line shows (the latter also holds the student's claim). `app/interpretation/`: `INTERPRETER=grammar` stays off by default until the human held-out set has been measured; never tune on that set.
+
 ### Backend conventions
 - Rate limits and the body-size cap live in `app/core/ratelimit.py` (`limited(...)` dependency replaces `get_current_user` on write routes). The limiter is per-process; tests clear it via an autouse fixture.
 - `app/main.py` holds `create_app()`. `app/api/v1/router.py` is the single versioned router.
@@ -69,7 +72,7 @@ Separate from the structured-answer flow above. `app/mathematics/` (AST, parser,
 - Auth (`core/auth.py`) verifies Clerk RS256 session JWTs against JWKS: `iss` must equal `CLERK_ISSUER` and `azp` must be in `FRONTEND_URL`. `get_current_user` gets or creates a user by `sub`. Never accept a client-supplied user id.
 - Review status: content is `draft` → `reviewed` → `approved`. Drafts are served only when `ENVIRONMENT=development`, which is the default. Everything is currently `draft`.
 - Settings (`core/config.py`) read `apps/api/.env` first, then the repo-root `.env` written by `neon env pull`. Later files win, and real env vars beat both. The app uses the pooled `DATABASE_URL`. Alembic uses `DATABASE_URL_UNPOOLED`. `postgres://` URLs are rewritten to `postgresql+psycopg://`.
-- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0006_…`). Destructive steps refuse to run when tables contain data.
+- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0008_…`). Destructive steps refuse to run when tables contain data.
 
 ### Frontend conventions
 - Next.js 16 conventions apply. `proxy.ts` replaces `middleware.ts` and protects `/`, `/practice` and `/progress` with Clerk. In Clerk v7, `<SignedIn>`/`<SignedOut>` are gone; use `<Show when=…>`.

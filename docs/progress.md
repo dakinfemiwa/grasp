@@ -64,3 +64,14 @@ Not done in M2: mark-award persistence, Vitest/Playwright for the page, rate lim
 1. Start Docker Desktop, then `docker compose up --wait db api`, run `alembic upgrade head` and `alembic check` against it.
 2. Choose and pin Lean/Mathlib versions; build the smoke project.
 3. M1 per the plan file: `app/mathematics`, `app/verification`, migration `0005_workings.py`, `api/v1/workings.py`, tests.
+
+## Lean, M3 and M4 status (2026-12-23)
+Done and committed locally, not pushed:
+- Expansion question families and rubric `ALG-EXPAND-MARKS` v1.
+- M3: migration 0007, evidence, BKT and misconception beliefs, probe selection, `/diagnosis/next`, `/students/me/knowledge`, skills view.
+- M4: interpretation benchmark, deterministic grammar (off by default), operation dropdown, route search and strategy remarks (migration 0008), hints after repeated evidence.
+- Migrations 0007 and 0008: up, check, down, up on SQLite and compose Postgres. **Not applied to Neon** (ask first). Until they are, the new pages fail against Neon, and creating any workings attempt fails there (new `purpose` column).
+
+Waiting on the user: ~100 held-out phrasings (`apps/api/eval/interpretation/held_out_template.csv`); teacher review of knowledge and teaching content.
+Details and limits: `docs/diagnosis.md`.
+

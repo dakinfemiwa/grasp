@@ -47,6 +47,18 @@ Thirteen scenarios cover gardens, workshops, marquees, sports grounds, taxi fare
 
 **Review status.** Templates and scenarios start as `draft`. Only `approved` content is served outside `ENVIRONMENT=development`. Every item is currently `draft`: a teacher must review it before production. **Set `ENVIRONMENT=production` when deploying**, because the default is `development`.
 
+### Step-by-step workings, diagnosis and hints
+
+`/workings` takes solutions one line at a time (linear equations with a bracket, and expansions), checks each line, marks against a versioned rubric, keeps cautious skill estimates and can suggest the next question. Design, limits and measured (synthetic-only) results: [docs/diagnosis.md](docs/diagnosis.md). Open questions: [docs/research-needed.md](docs/research-needed.md).
+
+```powershell
+# from apps/api
+.venv\Scripts\python.exe -m app.diagnosis.rebuild            # rebuild beliefs from stored work
+.venv\Scripts\python.exe -m app.diagnosis.simulate           # synthetic mechanics check
+.venv\Scripts\python.exe -m pip install -r requirements-ml.txt  # only for the classifier baseline
+.venv\Scripts\python.exe -m app.interpretation.benchmark
+```
+
 ## Run with Docker (local Postgres + API)
 
 Compose reads the repo-root `.env` (git-ignored). The only required value is `POSTGRES_PASSWORD`; choose your own, letters and digits only. `.env.example` lists the optional ones. If `neon env pull` rewrites `.env`, add the line back (compose stops with a clear "set POSTGRES_PASSWORD" message if it is missing). The `api` container always uses the local `db` service, never a Neon URL.
