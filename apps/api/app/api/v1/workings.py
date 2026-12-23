@@ -14,7 +14,7 @@ from app.schemas.workings import MAX_SEED, AttemptOut, CandidateOut, CreateAttem
 from app.verification import ExactVerifier, Status, Verifier
 from app.workings.questions import FAMILY_ID, generate
 from app.workings.rubric import MarkResult
-from app.workings.service import StepConflict, evidence_for, finish_attempt, mark, submit_step
+from app.workings.service import StepConflict, current_result, finish_attempt, submit_step
 
 router = APIRouter(prefix="/workings", tags=["workings"])
 
@@ -123,7 +123,7 @@ def attempt_out(attempt: WorkingsAttempt) -> AttemptOut:
         start_equation=attempt.start_equation,
         status=attempt.status,
         steps=[step_out(s) for s in attempt.steps],
-        result=result_out(mark(evidence_for(attempt))) if attempt.status == "finished" else None,
+        result=result_out(current_result(attempt)) if attempt.status == "finished" else None,
     )
 
 

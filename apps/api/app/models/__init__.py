@@ -7,6 +7,7 @@ from app.models.user import User
 from app.models.workings import (
     WorkingsAttempt,
     WorkingsInterpretation,
+    WorkingsMarkRun,
     WorkingsStep,
     WorkingsVerification,
 )
@@ -21,6 +22,7 @@ __all__ = [
     "User",
     "WorkingsAttempt",
     "WorkingsInterpretation",
+    "WorkingsMarkRun",
     "WorkingsStep",
     "WorkingsVerification",
     "objective_prerequisites",

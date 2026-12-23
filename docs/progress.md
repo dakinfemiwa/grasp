@@ -48,6 +48,8 @@ Not done in M2: mark-award persistence, Vitest/Playwright for the page, rate lim
 - Error responses now keep headers (`Retry-After`, `WWW-Authenticate`).
 - Auth rejections are logged with expected vs actual `iss`/`azp` (never the token): see logger `grasp.auth`.
 
+- Mark persistence (migration `0006_workings_mark_runs`, additive): `finish` stores the marking as an append-only `workings_mark_runs` row, unique per (attempt, rubric id+version, evidence hash), so finishing twice stores one run. Students see the latest run. `python -m app.workings.remark [--attempt N]` re-marks finished attempts with the current rubric and APPENDS a run only if the rubric version or evidence changed; old runs are never edited. Verified: SQLite up/check/down/up, and the same on the compose Postgres. **Not yet applied to the Neon project** (ask first); until it is, finishing an attempt against Neon would fail.
+
 ## Known caveats
 - `compose.yaml` is tracked and secret-free (POSTGRES_PASSWORD is required from the git-ignored `.env`); only `compose.override.yaml` is ignored. A default DB password used to live in history and was scrubbed (see `.githooks/pre-commit` for the guard).
 - `neon.ts` / `.neon` stay at the repo root but `@neon/config` is installed under `apps/web/node_modules`; the Neon CLI may not resolve it from the root. Untested.

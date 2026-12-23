@@ -11,7 +11,9 @@ Principles (brief section 8):
 - Follow-through is NOT awarded in this rubric: locally valid lines after an earlier error are reported, not marked.
 """
 
-from dataclasses import dataclass, field
+import hashlib
+import json
+from dataclasses import asdict, dataclass, field
 
 from app.mathematics.rules import DIVIDE_BOTH, EXPAND
 from app.verification import Status
@@ -59,6 +61,17 @@ class MarkResult:
     locally_valid_after_error: tuple[int, ...]
     claimed_method_mismatches: tuple[int, ...]
     strategy_notes: tuple[str, ...] = field(default=())
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), sort_keys=True)
+
+    @classmethod
+    def from_json(cls, text: str) -> "MarkResult":
+        d = json.loads(text)
+        d["criteria"] = tuple(CriterionResult(**{**c, "evidence_steps": tuple(c["evidence_steps"])}) for c in d["criteria"])
+        for k in ("unresolved_steps", "ambiguous_steps", "locally_valid_after_error", "claimed_method_mismatches", "strategy_notes"):
+            d[k] = tuple(d[k])
+        return cls(**d)
 
 
 def _verified_from_original(s: StepEvidence) -> bool:
@@ -149,3 +162,16 @@ def mark(steps: list[StepEvidence]) -> MarkResult:
         claimed_method_mismatches=mismatches,
         strategy_notes=tuple(notes),
     )
+
+
+def evidence_hash(steps: list[StepEvidence]) -> str:
+    """Stable fingerprint of exactly what marking looked at (order-independent)."""
+    rows = sorted(
+        (
+            [s.sequence, s.goal_reached, s.transition_status, s.original_status, sorted(s.rule_ids),
+             s.interpretation_status, s.claim_status]
+            for s in steps
+        ),
+        key=lambda r: r[0],
+    )
+    return hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()

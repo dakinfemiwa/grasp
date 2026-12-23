@@ -17,9 +17,9 @@ from sqlalchemy.orm import Session
 from app.mathematics.parse import parse_equation
 from app.mathematics.rules import RULE_REVISION, Candidate, claim_status, parse_claimed_reason, propose
 from app.mathematics.syntax import Equation, Expr, MathState, Neg, Num, Var, to_text
-from app.models import WorkingsAttempt, WorkingsInterpretation, WorkingsStep, WorkingsVerification
+from app.models import WorkingsAttempt, WorkingsInterpretation, WorkingsMarkRun, WorkingsStep, WorkingsVerification
 from app.verification import Claim, Status, VerificationRequest, VerificationResult, Verifier
-from app.workings.rubric import MarkResult, StepEvidence, mark
+from app.workings.rubric import RUBRIC_ID, RUBRIC_VERSION, MarkResult, StepEvidence, evidence_hash, mark
 
 MAX_STEPS = 40
 VERIFY_TIMEOUT_S = 5.0
@@ -198,10 +198,64 @@ def evidence_for(attempt: WorkingsAttempt) -> list[StepEvidence]:
     return out
 
 
+def record_mark_run(db: Session, attempt: WorkingsAttempt) -> WorkingsMarkRun:
+    """Mark the stored evidence with the current rubric and store it, once per (rubric version, evidence).
+
+    Append-only: if this exact marking already exists it is returned; a changed rubric or changed
+    evidence adds a new run. Old runs are never edited.
+    """
+    evidence = evidence_for(attempt)
+    digest = evidence_hash(evidence)
+    existing = db.scalar(
+        select(WorkingsMarkRun).where(
+            WorkingsMarkRun.attempt_id == attempt.id,
+            WorkingsMarkRun.rubric_id == RUBRIC_ID,
+            WorkingsMarkRun.rubric_version == RUBRIC_VERSION,
+            WorkingsMarkRun.evidence_hash == digest,
+        )
+    )
+    if existing is not None:
+        return existing
+    result = mark(evidence)
+    run = WorkingsMarkRun(
+        attempt_id=attempt.id,
+        rubric_id=result.rubric_id,
+        rubric_version=result.rubric_version,
+        marks_awarded=result.marks_awarded,
+        marks_available=result.marks_available,
+        result_json=result.to_json(),
+        evidence_hash=digest,
+    )
+    db.add(run)
+    try:
+        db.commit()
+    except IntegrityError:  # a concurrent finish stored the same marking first
+        db.rollback()
+        return db.scalar(
+            select(WorkingsMarkRun).where(
+                WorkingsMarkRun.attempt_id == attempt.id,
+                WorkingsMarkRun.rubric_id == RUBRIC_ID,
+                WorkingsMarkRun.rubric_version == RUBRIC_VERSION,
+                WorkingsMarkRun.evidence_hash == digest,
+            )
+        )  # type: ignore[return-value]
+    db.refresh(run)
+    return run
+
+
+def current_result(attempt: WorkingsAttempt) -> MarkResult:
+    """What the student sees: the latest stored run, else a fresh (unstored) marking for old attempts."""
+    if attempt.mark_runs:
+        return MarkResult.from_json(attempt.mark_runs[-1].result_json)
+    return mark(evidence_for(attempt))
+
+
 def finish_attempt(db: Session, attempt: WorkingsAttempt) -> MarkResult:
-    """Idempotent: finishing a finished attempt just recomputes the same result from the same evidence."""
+    """Idempotent: closing a finished attempt returns the stored marking, adding nothing new."""
     if attempt.status != "finished":
         attempt.status = "finished"
         db.commit()
         db.refresh(attempt)
-    return mark(evidence_for(attempt))
+    record_mark_run(db, attempt)
+    db.refresh(attempt)
+    return current_result(attempt)

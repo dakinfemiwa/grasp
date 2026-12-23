@@ -31,6 +31,9 @@ class WorkingsAttempt(Base):
     steps: Mapped[list["WorkingsStep"]] = relationship(
         back_populates="attempt", cascade="all, delete-orphan", order_by="WorkingsStep.sequence"
     )
+    mark_runs: Mapped[list["WorkingsMarkRun"]] = relationship(
+        cascade="all, delete-orphan", order_by="WorkingsMarkRun.id"
+    )
 
 
 class WorkingsStep(Base):
@@ -105,4 +108,24 @@ class WorkingsVerification(Base):
     contract_version: Mapped[int] = mapped_column(Integer)
     latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
     state_hash: Mapped[str] = mapped_column(String(64))  # sha256 of canonical before|after|claim
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class WorkingsMarkRun(Base):
+    """One marking of an attempt. Append-only: a rubric fix adds a NEW run and never edits an old one,
+    so every mark a student ever saw stays reproducible from its rubric version + evidence hash."""
+
+    __tablename__ = "workings_mark_runs"
+    __table_args__ = (
+        UniqueConstraint("attempt_id", "rubric_id", "rubric_version", "evidence_hash", name="uq_workings_mark_runs_evidence"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    attempt_id: Mapped[int] = mapped_column(ForeignKey("workings_attempts.id", ondelete="CASCADE"), index=True)
+    rubric_id: Mapped[str] = mapped_column(String(60))
+    rubric_version: Mapped[int] = mapped_column(Integer)
+    marks_awarded: Mapped[int] = mapped_column(Integer)
+    marks_available: Mapped[int] = mapped_column(Integer)
+    result_json: Mapped[str] = mapped_column(Text)
+    evidence_hash: Mapped[str] = mapped_column(String(64))  # sha256 of the evidence marking looked at
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
