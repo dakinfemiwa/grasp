@@ -19,6 +19,7 @@ from app.mathematics.rules import RULE_REVISION, Candidate, claim_status, parse_
 from app.mathematics.syntax import Equation, Expr, MathState, Neg, Num, Var, to_text
 from app.models import WorkingsAttempt, WorkingsInterpretation, WorkingsStep, WorkingsVerification
 from app.verification import Claim, Status, VerificationRequest, VerificationResult, Verifier
+from app.workings.rubric import MarkResult, StepEvidence, mark
 
 MAX_STEPS = 40
 VERIFY_TIMEOUT_S = 5.0
@@ -176,3 +177,31 @@ def _verification_row(scope: str, r: VerificationResult, before: Equation, after
         state_hash=_state_hash(before, after, r.claim),
     )
 
+
+
+def evidence_for(attempt: WorkingsAttempt) -> list[StepEvidence]:
+    """Marking input, built only from stored rows (never from client data or the answer key)."""
+    out = []
+    for s in attempt.steps:
+        by_scope = {v.scope: v.status for v in s.verifications}
+        out.append(
+            StepEvidence(
+                sequence=s.sequence,
+                goal_reached=s.goal_reached,
+                transition_status=by_scope.get("transition", Status.EXECUTION_ERROR.value),
+                original_status=by_scope.get("original", Status.EXECUTION_ERROR.value),
+                rule_ids=frozenset(i.rule_id for i in s.interpretations),
+                interpretation_status=s.interpretation_status,
+                claim_status=s.claim_status,
+            )
+        )
+    return out
+
+
+def finish_attempt(db: Session, attempt: WorkingsAttempt) -> MarkResult:
+    """Idempotent: finishing a finished attempt just recomputes the same result from the same evidence."""
+    if attempt.status != "finished":
+        attempt.status = "finished"
+        db.commit()
+        db.refresh(attempt)
+    return mark(evidence_for(attempt))

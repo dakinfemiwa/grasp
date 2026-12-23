@@ -9,10 +9,11 @@ from app.db.session import get_db
 from app.mathematics.parse import ParseError
 from app.mathematics.rules import LABELS, Candidate
 from app.models import User, WorkingsAttempt, WorkingsStep
-from app.schemas.workings import MAX_SEED, AttemptOut, CandidateOut, CreateAttemptIn, StepIn, StepOut
+from app.schemas.workings import MAX_SEED, AttemptOut, CandidateOut, CreateAttemptIn, CriterionOut, ResultOut, StepIn, StepOut
 from app.verification import ExactVerifier, Status, Verifier
 from app.workings.questions import FAMILY_ID, generate
-from app.workings.service import StepConflict, submit_step
+from app.workings.rubric import MarkResult
+from app.workings.service import StepConflict, evidence_for, finish_attempt, mark, submit_step
 
 router = APIRouter(prefix="/workings", tags=["workings"])
 
@@ -76,6 +77,36 @@ def step_out(step: WorkingsStep) -> StepOut:
     )
 
 
+RESULT_NOTE = (
+    "Grasp practice marking against a versioned rubric. It is not examiner-equivalent. "
+    "Lines the checker could not verify are pending, never counted as wrong."
+)
+
+
+def result_out(r: MarkResult) -> ResultOut:
+    return ResultOut(
+        rubric_id=r.rubric_id,
+        rubric_version=r.rubric_version,
+        marks_awarded=r.marks_awarded,
+        marks_available=r.marks_available,
+        criteria=[
+            CriterionOut(
+                id=c.id, description=c.description, marks=c.marks, state=c.state,  # type: ignore[arg-type]
+                evidence_steps=list(c.evidence_steps), basis=c.basis,
+            )
+            for c in r.criteria
+        ],
+        correctness=r.correctness,  # type: ignore[arg-type]
+        completeness=r.completeness,  # type: ignore[arg-type]
+        unresolved_steps=list(r.unresolved_steps),
+        ambiguous_steps=list(r.ambiguous_steps),
+        locally_valid_after_error=list(r.locally_valid_after_error),
+        claimed_method_mismatches=list(r.claimed_method_mismatches),
+        strategy_notes=list(r.strategy_notes),
+        note=RESULT_NOTE,
+    )
+
+
 def attempt_out(attempt: WorkingsAttempt) -> AttemptOut:
     question = generate(attempt.seed, attempt.family_id)
     return AttemptOut(
@@ -86,6 +117,7 @@ def attempt_out(attempt: WorkingsAttempt) -> AttemptOut:
         start_equation=attempt.start_equation,
         status=attempt.status,
         steps=[step_out(s) for s in attempt.steps],
+        result=result_out(mark(evidence_for(attempt))) if attempt.status == "finished" else None,
     )
 
 
@@ -143,3 +175,9 @@ def post_step(
     if not outcome.created:
         response.status_code = status.HTTP_200_OK
     return step_out(outcome.step)
+
+
+@router.post("/attempts/{attempt_id}/finish", response_model=ResultOut)
+def finish(attempt_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> ResultOut:
+    """Idempotent. Marks from stored evidence only; later lines can no longer be added."""
+    return result_out(finish_attempt(db, _owned_attempt(db, attempt_id, user)))
