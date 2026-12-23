@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     # Clerk Frontend API URL, e.g. https://<instance>.clerk.accounts.dev. Tokens must carry this `iss`.
     clerk_issuer: str | None = None
 
+    # Optional isolated Lean service (services/lean). Unset = no kernel checks; the exact verifier is used alone.
+    lean_service_url: str | None = None
+    lean_timeout_s: float = 90.0
+
     # Per-user request limits (in-process; see app/core/ratelimit.py). Set RATE_LIMIT_ENABLED=false to turn off.
     rate_limit_enabled: bool = True
     rate_limit_steps_per_minute: int = 40

@@ -24,6 +24,7 @@ from app.workings.rubric import RUBRIC_ID, RUBRIC_VERSION, MarkResult, StepEvide
 MAX_STEPS = 40
 VERIFY_TIMEOUT_S = 5.0
 MATCHER_VERSION = "1"
+FAST_VERIFIER_IDS = {"python-exact", "unknown"}  # first-line verifiers; anything else is a later second opinion
 _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="verifier")
 
 
@@ -43,11 +44,11 @@ def _technical_failure(claim: Claim, status: Status, code: str, detail: str) -> 
     )
 
 
-def safe_verify(verifier: Verifier, request: VerificationRequest) -> VerificationResult:
+def safe_verify(verifier: Verifier, request: VerificationRequest, timeout_s: float | None = None) -> VerificationResult:
     """Never raises. Infrastructure problems become EXECUTION_ERROR / TIMEOUT, not student errors."""
     future = _pool.submit(verifier.verify, request)
     try:
-        result = future.result(timeout=VERIFY_TIMEOUT_S)
+        result = future.result(timeout=VERIFY_TIMEOUT_S if timeout_s is None else timeout_s)
     except FutureTimeout:
         future.cancel()
         return _technical_failure(request.claim, Status.TIMEOUT, "verifier_timeout", "The checker took too long.")
@@ -183,7 +184,7 @@ def evidence_for(attempt: WorkingsAttempt) -> list[StepEvidence]:
     """Marking input, built only from stored rows (never from client data or the answer key)."""
     out = []
     for s in attempt.steps:
-        by_scope = {v.scope: v.status for v in s.verifications}
+        by_scope = {v.scope: v.status for v in s.verifications if v.verifier in FAST_VERIFIER_IDS}
         out.append(
             StepEvidence(
                 sequence=s.sequence,

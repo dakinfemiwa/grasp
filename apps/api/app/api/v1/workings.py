@@ -1,17 +1,24 @@
 import secrets
+from collections.abc import Callable
+from contextlib import contextmanager
+from functools import partial
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
+from app.core.config import Settings, get_settings
 from app.core.ratelimit import limited
+from app.db.session import SessionLocal
 from app.db.session import get_db
 from app.mathematics.parse import ParseError
 from app.mathematics.rules import LABELS, Candidate
 from app.models import User, WorkingsAttempt, WorkingsStep
 from app.schemas.workings import MAX_SEED, AttemptOut, CandidateOut, CreateAttemptIn, CriterionOut, ResultOut, StepIn, StepOut
 from app.verification import ExactVerifier, Status, Verifier
+from app.verification.lean_client import LeanVerifier
+from app.workings.kernel import run_kernel_checks
 from app.workings.questions import FAMILY_ID, generate
 from app.workings.rubric import MarkResult
 from app.workings.service import StepConflict, current_result, finish_attempt, submit_step
@@ -29,6 +36,26 @@ def get_verifier() -> Verifier:
     return ExactVerifier()
 
 
+KernelRunner = Callable[[int], None]
+
+
+@contextmanager
+def _session_scope():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def get_kernel_runner(settings: Settings = Depends(get_settings)) -> KernelRunner | None:
+    """Background Lean second opinion, or None when LEAN_SERVICE_URL is not set. Tests override this."""
+    if not settings.lean_service_url:
+        return None
+    lean = LeanVerifier(settings.lean_service_url, settings.lean_timeout_s)
+    return partial(run_kernel_checks, _session_scope, lean, timeout_s=settings.lean_timeout_s + 5)  # type: ignore[arg-type,return-value]
+
+
 def _owned_attempt(db: Session, attempt_id: int, user: User) -> WorkingsAttempt:
     attempt = db.scalar(select(WorkingsAttempt).where(WorkingsAttempt.id == attempt_id, WorkingsAttempt.user_id == user.id))
     if attempt is None:  # same answer for "missing" and "someone else's": no existence leak
@@ -37,7 +64,12 @@ def _owned_attempt(db: Session, attempt_id: int, user: User) -> WorkingsAttempt:
 
 
 def _transition(step: WorkingsStep):
-    return next(v for v in step.verifications if v.scope == "transition")
+    """The fast verifier's answer (the one the student sees); Lean rows are a later second opinion."""
+    return next(v for v in step.verifications if v.scope == "transition" and v.verifier != "lean")
+
+
+def _kernel_checked(step: WorkingsStep) -> bool:
+    return any(v.scope == "transition" and v.kernel_checked and v.status == Status.VERIFIED.value for v in step.verifications)
 
 
 def _feedback(step: WorkingsStep) -> tuple[str, str]:
@@ -75,7 +107,7 @@ def step_out(step: WorkingsStep) -> StepOut:
         claimed_reason_status=step.claim_status,  # type: ignore[arg-type]
         verification_status=t.status,
         verified_by=t.verifier,
-        kernel_checked=t.kernel_checked,
+        kernel_checked=_kernel_checked(step),
         consistent_with_original=step.consistent_with_original,  # type: ignore[arg-type]
         goal_reached=step.goal_reached,
         mathematical_feedback=message,
@@ -159,9 +191,11 @@ def post_step(
     attempt_id: int,
     body: StepIn,
     response: Response,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
     user: User = Depends(_step_user),
     verifier: Verifier = Depends(get_verifier),
+    kernel: KernelRunner | None = Depends(get_kernel_runner),
 ) -> StepOut:
     attempt = _owned_attempt(db, attempt_id, user)
     try:
@@ -180,6 +214,8 @@ def post_step(
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
     if not outcome.created:
         response.status_code = status.HTTP_200_OK
+    elif kernel is not None:
+        background.add_task(kernel, outcome.step.id)
     return step_out(outcome.step)
 
 

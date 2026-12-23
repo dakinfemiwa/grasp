@@ -1,0 +1,12 @@
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends curl git ca-certificates xz-utils \
+ && rm -rf /var/lib/apt/lists/*
+RUN useradd -m -u 10002 lean
+USER lean
+ENV HOME=/home/lean PATH=/home/lean/.elan/bin:$PATH
+RUN curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+WORKDIR /home/lean/project
+COPY --chown=lean lean-toolchain lakefile.toml ./
+RUN lake --version && date +%s > /tmp/t0 && lake update && lake exe cache get && echo "dep+cache seconds: $(( $(date +%s) - $(cat /tmp/t0) ))"
+COPY --chown=lean GraspLean ./GraspLean
+RUN date +%s > /tmp/t1 && lake env lean GraspLean/Smoke.lean && echo "smoke proof seconds: $(( $(date +%s) - $(cat /tmp/t1) ))"
