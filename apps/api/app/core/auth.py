@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.agreement import AGREEMENT_VERSION
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models import User
@@ -86,7 +87,7 @@ def get_token_verifier() -> TokenVerifier:
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_user(
+def get_identity(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     verifier: TokenVerifier = Depends(get_token_verifier),
     db: Session = Depends(get_db),
@@ -112,4 +113,22 @@ def get_current_user(
         if user is None:
             raise
     db.refresh(user)
+    return user
+
+
+class AgreementRequired(HTTPException):
+    code = "AGREEMENT_REQUIRED"
+
+    def __init__(self) -> None:
+        super().__init__(403, "Agree to the Terms and privacy notice to use Grasp.")
+
+
+def has_agreed(user: User) -> bool:
+    return user.agreement_version == AGREEMENT_VERSION and user.age_confirmed_at is not None
+
+
+def get_current_user(user: User = Depends(get_identity)) -> User:
+    """A signed-in user who may use the service. Only the agreement routes use `get_identity`."""
+    if not has_agreed(user):
+        raise AgreementRequired()
     return user

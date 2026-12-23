@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -25,3 +26,17 @@ class SettingsIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     adaptive_enabled: bool
+
+
+class AgreementOut(BaseModel):
+    required: bool
+    age_required: bool
+    version: str
+
+
+class AgreementIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date_of_birth: date | None = None  # checked, never stored
+    accept_terms: Literal[True]
+    privacy_read: Literal[True]

@@ -21,4 +21,8 @@ class User(Base):
     adaptive_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     adaptive_changed_at: Mapped[datetime | None] = mapped_column(TZDateTime())
     adaptive_notice_version: Mapped[str | None] = mapped_column(String(20))
+    # Terms, privacy notice and age check (app.core.agreement). No date of birth is stored.
+    agreement_version: Mapped[str | None] = mapped_column(String(20))
+    agreed_at: Mapped[datetime | None] = mapped_column(TZDateTime())
+    age_confirmed_at: Mapped[datetime | None] = mapped_column(TZDateTime())
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)

@@ -19,6 +19,9 @@ from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 import app.models  # noqa: E402, F401
+from app.core.agreement import AGREEMENT_VERSION  # noqa: E402
+from app.db.base import utcnow  # noqa: E402
+from app.models import User  # noqa: E402
 from app.core.auth import TokenVerifier, get_token_verifier  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import get_db  # noqa: E402
@@ -70,6 +73,25 @@ def make_token() -> Callable[..., str]:
         return jwt.encode(claims, key or _private_key, algorithm="RS256")
 
     return _make
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "new_user: accounts start without having agreed to the Terms")
+
+
+@pytest.fixture(autouse=True)
+def _accounts_have_agreed(request):
+    """Tests are about signed-in students who have already agreed, unless marked `new_user`."""
+    if request.node.get_closest_marker("new_user"):
+        yield
+        return
+
+    def agreed(_mapper, _connection, user):
+        user.agreement_version, user.agreed_at, user.age_confirmed_at = AGREEMENT_VERSION, utcnow(), utcnow()
+
+    event.listen(User, "before_insert", agreed)
+    yield
+    event.remove(User, "before_insert", agreed)
 
 
 @pytest.fixture(autouse=True)

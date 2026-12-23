@@ -21,7 +21,7 @@ def error_response(
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
     del request
-    code = {
+    code = getattr(exc, "code", None) or {
         400: "BAD_REQUEST",
         401: "UNAUTHENTICATED",
         403: "FORBIDDEN",
