@@ -70,3 +70,13 @@ def make_token() -> Callable[..., str]:
         return jwt.encode(claims, key or _private_key, algorithm="RS256")
 
     return _make
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limiter():
+    """Counters are in-process; every test starts with an empty limiter."""
+    from app.core.ratelimit import get_limiter
+
+    get_limiter.cache_clear()
+    yield
+    get_limiter.cache_clear()

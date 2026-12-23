@@ -43,6 +43,11 @@ Added on top of M1, still additive (no migration; nothing applied to Neon):
 
 Not done in M2: mark-award persistence, Vitest/Playwright for the page, rate limiting, the Lean service, student knowledge summary, and everything in M3/M4.
 
+## Hardening (after M2)
+- Rate limiting: `app/core/ratelimit.py`, per-user sliding windows on workings (steps 40/min, finish 20/min, new attempts 30/h) and practice writes (60/min); 429 `RATE_LIMITED` with `Retry-After`. Settings `RATE_LIMIT_*`, disable with `RATE_LIMIT_ENABLED=false`. **In-process store: per API instance only**; move to Postgres/Redis before running several instances. Request bodies over 16 KB get 413 (by Content-Length and by bytes read).
+- Error responses now keep headers (`Retry-After`, `WWW-Authenticate`).
+- Auth rejections are logged with expected vs actual `iss`/`azp` (never the token): see logger `grasp.auth`.
+
 ## Known caveats
 - `compose.yaml` is tracked and secret-free (POSTGRES_PASSWORD is required from the git-ignored `.env`); only `compose.override.yaml` is ignored. A default DB password used to live in history and was scrubbed (see `.githooks/pre-commit` for the guard).
 - `neon.ts` / `.neon` stay at the repo root but `@neon/config` is installed under `apps/web/node_modules`; the Neon CLI may not resolve it from the root. Untested.

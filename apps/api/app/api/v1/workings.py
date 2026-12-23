@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
+from app.core.ratelimit import limited
 from app.db.session import get_db
 from app.mathematics.parse import ParseError
 from app.mathematics.rules import LABELS, Candidate
@@ -16,6 +17,11 @@ from app.workings.rubric import MarkResult
 from app.workings.service import StepConflict, evidence_for, finish_attempt, mark, submit_step
 
 router = APIRouter(prefix="/workings", tags=["workings"])
+
+# Each verified line runs the checker, so steps get the tightest budget.
+_new_attempt_user = limited("workings.attempts", lambda s: s.rate_limit_attempts_per_hour, 3600)
+_step_user = limited("workings.steps", lambda s: s.rate_limit_steps_per_minute, 60)
+_finish_user = limited("workings.finish", lambda s: s.rate_limit_finish_per_minute, 60)
 
 
 def get_verifier() -> Verifier:
@@ -123,7 +129,7 @@ def attempt_out(attempt: WorkingsAttempt) -> AttemptOut:
 
 @router.post("/attempts", response_model=AttemptOut, status_code=status.HTTP_201_CREATED)
 def create_attempt(
-    body: CreateAttemptIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+    body: CreateAttemptIn, db: Session = Depends(get_db), user: User = Depends(_new_attempt_user)
 ) -> AttemptOut:
     seed = body.seed if body.seed is not None else secrets.randbelow(MAX_SEED + 1)
     try:
@@ -154,7 +160,7 @@ def post_step(
     body: StepIn,
     response: Response,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(_step_user),
     verifier: Verifier = Depends(get_verifier),
 ) -> StepOut:
     attempt = _owned_attempt(db, attempt_id, user)
@@ -178,6 +184,6 @@ def post_step(
 
 
 @router.post("/attempts/{attempt_id}/finish", response_model=ResultOut)
-def finish(attempt_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> ResultOut:
+def finish(attempt_id: int, db: Session = Depends(get_db), user: User = Depends(_finish_user)) -> ResultOut:
     """Idempotent. Marks from stored evidence only; later lines can no longer be added."""
     return result_out(finish_attempt(db, _owned_attempt(db, attempt_id, user)))

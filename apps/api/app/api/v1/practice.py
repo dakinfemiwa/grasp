@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
+from app.core.ratelimit import limited
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.engine import UnknownTemplate, all_templates, generate, get_template
@@ -34,6 +35,8 @@ from app.schemas.practice import (
 from app.services.practice import evidence_summary, get_or_create_instance, objective_outcomes, record_attempt
 
 router = APIRouter(tags=["practice"])
+
+_practice_user = limited("practice.write", lambda s: s.rate_limit_practice_per_minute, 60)
 
 
 def servable(content: AnyTemplate | Scenario, settings: Settings) -> bool:
@@ -106,7 +109,7 @@ def create_instance(
     body: CreateInstanceIn,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
-    _user: User = Depends(get_current_user),
+    _user: User = Depends(_practice_user),
 ) -> InstanceOut:
     templates = [t for t in all_templates() if servable(t, settings) and servable_scenarios(t, settings)]
     if body.template_id is not None:
@@ -142,7 +145,7 @@ def submit_attempt(
     instance_id: int,
     body: AttemptIn,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(_practice_user),
 ) -> AttemptOut:
     instance, template, scenario = load_instance(db, instance_id)
     try:

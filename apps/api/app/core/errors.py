@@ -10,11 +10,13 @@ logger = logging.getLogger("grasp")
 # Every error response has the shape {"error": {"code", "message", "details"?}}.
 
 
-def error_response(status_code: int, code: str, message: str, details: object = None) -> JSONResponse:
+def error_response(
+    status_code: int, code: str, message: str, details: object = None, headers: dict[str, str] | None = None
+) -> JSONResponse:
     error: dict[str, object] = {"code": code, "message": message}
     if details is not None:
         error["details"] = details
-    return JSONResponse(status_code=status_code, content={"error": error})
+    return JSONResponse(status_code=status_code, content={"error": error}, headers=headers)
 
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
@@ -26,9 +28,11 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
         404: "NOT_FOUND",
         405: "METHOD_NOT_ALLOWED",
         409: "CONFLICT",
+        413: "PAYLOAD_TOO_LARGE",
+        429: "RATE_LIMITED",
         503: "SERVICE_UNAVAILABLE",
     }.get(exc.status_code, "HTTP_ERROR")
-    return error_response(exc.status_code, code, str(exc.detail))
+    return error_response(exc.status_code, code, str(exc.detail), headers=dict(exc.headers) if exc.headers else None)
 
 
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:

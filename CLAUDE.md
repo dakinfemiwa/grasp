@@ -63,6 +63,7 @@ Templates sample independent values and **derive** the dependent ones, so a clea
 Separate from the structured-answer flow above. `app/mathematics/` (AST, parser, exact polynomials, rule matching) must stay independent of the database and curriculum. `app/verification/` is the versioned verifier contract: today `ExactVerifier` (Python, exact rationals, not kernel-checked); Lean is a later second implementation. A failed proof search is never DISPROVED and a verifier error/timeout is never a student error. Students never receive counterexamples. Endpoints are under `/api/v1/workings` (attempts, steps, finish). Marking is `app/workings/rubric.py`: a pure, versioned function of stored evidence; checker failures are `pending`, never lost marks. The student page is `/workings` in `apps/web`.
 
 ### Backend conventions
+- Rate limits and the body-size cap live in `app/core/ratelimit.py` (`limited(...)` dependency replaces `get_current_user` on write routes). The limiter is per-process; tests clear it via an autouse fixture.
 - `app/main.py` holds `create_app()`. `app/api/v1/router.py` is the single versioned router.
 - Every error has the shape `{"error": {code, message, details?}}` (`core/errors.py`). The frontend's `ApiError` and `describeApiError` in `lib/api.ts` mirror it.
 - Auth (`core/auth.py`) verifies Clerk RS256 session JWTs against JWKS: `iss` must equal `CLERK_ISSUER` and `azp` must be in `FRONTEND_URL`. `get_current_user` gets or creates a user by `sub`. Never accept a client-supplied user id.

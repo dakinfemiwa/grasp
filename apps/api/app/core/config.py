@@ -20,6 +20,14 @@ class Settings(BaseSettings):
     # Clerk Frontend API URL, e.g. https://<instance>.clerk.accounts.dev. Tokens must carry this `iss`.
     clerk_issuer: str | None = None
 
+    # Per-user request limits (in-process; see app/core/ratelimit.py). Set RATE_LIMIT_ENABLED=false to turn off.
+    rate_limit_enabled: bool = True
+    rate_limit_steps_per_minute: int = 40
+    rate_limit_finish_per_minute: int = 20
+    rate_limit_attempts_per_hour: int = 30
+    rate_limit_practice_per_minute: int = 60
+    max_request_body_bytes: int = 16_384
+
     # Later files win: the repo-root .env is written by `neon env pull` / `neon deploy`,
     # so Neon-managed vars there override backend/.env. Real env vars beat both.
     model_config = SettingsConfigDict(
