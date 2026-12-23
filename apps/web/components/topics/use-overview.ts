@@ -9,6 +9,7 @@ export function useOverview() {
   const withToken = useWithToken();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -18,7 +19,12 @@ export function useOverview() {
     return () => {
       cancelled = true;
     };
-  }, [withToken]);
+  }, [withToken, attempt]);
 
-  return { overview, error };
+  function retry() {
+    setError(null);
+    setAttempt((n) => n + 1);
+  }
+
+  return { overview, error, retry };
 }

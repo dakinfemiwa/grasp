@@ -342,15 +342,20 @@ export interface KnowledgeSummary {
 export interface Settings {
   adaptive_enabled: boolean;
   adaptive_changed_at: string | null;
+  level_focus: LevelFocus;
 }
 
 export const settingsApi = {
   get: (token: string | null) => apiFetch<Settings>("/me/settings", { token }),
-  update: (token: string | null, adaptive_enabled: boolean) =>
-    apiFetch<Settings>("/me/settings", { method: "PUT", token, body: { adaptive_enabled } }),
+  update: (token: string | null, body: { adaptive_enabled?: boolean; level_focus?: LevelFocus }) =>
+    apiFetch<Settings>("/me/settings", { method: "PUT", token, body }),
 };
 
+export type TopicLevel = "gcse" | "gcse_higher" | "a_level";
+export type LevelFocus = "all" | "gcse" | "a_level";
+
 export interface TopicProgress {
+  levels: TopicLevel[];
   slug: string;
   title: string;
   description: string;
@@ -363,6 +368,7 @@ export interface TopicProgress {
 
 export interface Overview {
   adaptive_enabled: boolean;
+  level_focus: LevelFocus;
   topics: TopicProgress[];
   recent: string[];
 }

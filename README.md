@@ -49,7 +49,7 @@ Thirteen scenarios cover gardens, workshops, marquees, sports grounds, taxi fare
 
 ### Topics and adaptive practice
 
-Students choose a topic (`apps/api/content/topics/topics.yaml`, synced by `python -m app.seed`); templates and question families are only what generate its questions. Estimates about a student are made only after they turn adaptive practice on in `/settings`, only from work done while it is on, and are deleted when they turn it off.
+Students choose a topic (`apps/api/content/topics/topics.yaml`, synced by `python -m app.seed`), each labelled GCSE and/or A Level; templates and question families are only what generate its questions. Estimates about a student are made only after they turn adaptive practice on in `/settings`, only from work done while it is on, and are deleted when they turn it off.
 
 ### Step-by-step workings, diagnosis and hints
 

@@ -66,7 +66,7 @@ export function EvidenceTable() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule">
-                {summary.objectives.map((o) => (
+                {summary.objectives.filter((o) => o.correct + o.incorrect + o.missing > 0).map((o) => (
                   <tr key={o.id}>
                     <td className="py-3 pr-4">
                       <span className="mr-2 font-mono text-xs text-muted">{o.id}</span>

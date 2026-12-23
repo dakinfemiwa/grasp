@@ -3,13 +3,14 @@
 import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 
+import { LoadState } from "@/components/topics/load-state";
 import { TopicList } from "@/components/topics/topic-list";
 import { useOverview } from "@/components/topics/use-overview";
 import { buttonVariants } from "@/components/ui/button";
 
 export function AccountOverview() {
   const { user } = useUser();
-  const { overview, error } = useOverview();
+  const { overview, error, retry } = useOverview();
   const recent = overview?.recent.flatMap((slug) => overview.topics.filter((t) => t.slug === slug)) ?? [];
   const questions = overview?.topics.reduce((n, t) => n + t.questions, 0) ?? 0;
 
@@ -18,8 +19,11 @@ export function AccountOverview() {
       <h1 className="font-serif text-3xl font-semibold tracking-tight">
         {user?.username ? `Hello, ${user.username}` : "Your overview"}
       </h1>
-      {error && <p role="alert" className="mt-4 text-sm text-bad">{error}</p>}
-      {!overview && !error && <p className="mt-4 text-sm text-muted">Loading…</p>}
+      {!overview && (
+        <div className="mt-4">
+          <LoadState error={error} retry={retry} />
+        </div>
+      )}
       {overview && (
         <>
           <p className="mt-3 text-muted">

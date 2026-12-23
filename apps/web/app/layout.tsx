@@ -25,7 +25,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Grasp | Adaptive maths practice",
   description:
-    "Adaptive A-level Maths practice in mathematical modelling.",
+    "GCSE and A Level maths practice.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -29,3 +29,33 @@ test("the overview is about the account and lists recent topics", async ({ page 
   await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Mathematical modelling");
   await expect(page.locator("main")).toContainText("Grasp is not estimating your confidence.");
 });
+
+test("every topic on the menu opens and gives a question", async ({ page }) => {
+  test.setTimeout(400_000);
+  await signIn(page);
+  await page.goto("/practice");
+  const links = page.locator('main a[href^="/practice/"]');
+  await expect(links.first()).toBeVisible({ timeout: 45_000 });
+  const hrefs = [...new Set(await links.evaluateAll((all) => all.map((a) => a.getAttribute("href")!)))];
+  expect(hrefs).toHaveLength(13);
+  for (const href of hrefs) {
+    await page.goto("/practice");
+    await page.locator(`main a[href="${href}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`), { timeout: 45_000 });
+    await page.getByRole("button", { name: "Start a question" }).click();
+    await expect(page.getByRole("button", { name: /Check my answer|Check this line/ })).toBeVisible({ timeout: 45_000 });
+  }
+});
+
+test("a student can focus on one level", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/practice");
+  await page.getByText("GCSE", { exact: true }).first().click();
+  await expect(page.getByRole("link", { name: /Differentiation/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Percentages/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "GCSE" })).toBeChecked();
+  await page.getByText("All", { exact: true }).click();
+  await expect(page.getByRole("link", { name: /Differentiation/ })).toBeVisible();
+});
+

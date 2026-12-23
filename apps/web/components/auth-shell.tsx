@@ -9,7 +9,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           Grasp
         </Link>
         <p className="text-center text-sm leading-6 text-muted">
-          A-level Maths modelling practice. An account keeps a record of what you have attempted.
+          GCSE and A Level maths practice. An account keeps a record of what you have attempted.
         </p>
         {children}
       </div>

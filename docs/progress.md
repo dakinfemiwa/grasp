@@ -81,3 +81,7 @@ Details and limits: `docs/diagnosis.md`.
 - Topic menu, account overview, confidence labels (provisional thresholds, not calibrated) and migration 0010.
 - 0009 and 0010 applied to Neon (`alembic check` clean); old test estimates deleted.
 - Next (privacy): export/reset/delete, 12-month deletion, invite-only, log redaction, notices and records, DPIA.
+
+## Levels and eight new topics (2026-12-23)
+- 13 topics with GCSE / A Level labels and a level focus (migration 0012, not yet on Neon).
+- New generators: percentages, factorising, simultaneous equations, triangles, differentiation, integration, logarithms, arithmetic sequences. All draft, awaiting teacher review.

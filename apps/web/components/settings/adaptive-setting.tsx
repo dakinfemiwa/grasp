@@ -28,7 +28,7 @@ export function AdaptiveSetting() {
     setBusy(true);
     setError(null);
     try {
-      setEnabled((await withToken(settingsApi.update, next)).adaptive_enabled);
+      setEnabled((await withToken(settingsApi.update, { adaptive_enabled: next })).adaptive_enabled);
     } catch (e) {
       setError(describeApiError(e));
     } finally {

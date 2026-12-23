@@ -78,7 +78,7 @@ The practice menu is `apps/api/content/topics/topics.yaml`, synced to the `topic
 - Auth (`core/auth.py`) verifies Clerk RS256 session JWTs against JWKS: `iss` must equal `CLERK_ISSUER` and `azp` must be in `FRONTEND_URL`. `get_current_user` gets or creates a user by `sub`. Never accept a client-supplied user id.
 - Review status: content is `draft` → `reviewed` → `approved`. Drafts are served only when `ENVIRONMENT=development`, which is the default. Everything is currently `draft`.
 - Settings (`core/config.py`) read `apps/api/.env` first, then the repo-root `.env` written by `neon env pull`. Later files win, and real env vars beat both. The app uses the pooled `DATABASE_URL`. Alembic uses `DATABASE_URL_UNPOOLED`. `postgres://` URLs are rewritten to `postgresql+psycopg://`.
-- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0011_…`). Destructive steps refuse to run when tables contain data.
+- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0012_…`). Destructive steps refuse to run when tables contain data.
 
 ### Frontend conventions
 - Next.js 16 conventions apply. `proxy.ts` replaces `middleware.ts` and protects `/`, `/practice`, `/progress`, `/workings` and `/settings` with Clerk. In Clerk v7, `<SignedIn>`/`<SignedOut>` are gone; use `<Show when=…>`.
@@ -86,6 +86,8 @@ The practice menu is `apps/api/content/topics/topics.yaml`, synced to the `topic
 - UI primitives are in `components/ui/` (shadcn-style, Tailwind v4). The practice form is generated from each template's `response_fields` (choice, expression, equation, number, number_list).
 
 ## Adding a template (summary; full steps in README)
+For a question that is a set of independent answer boxes, subclass `StepTemplate` (`app/engine/steps.py`) and declare `parts`; see `templates/gcse.py`.
+
 1. Create `templates/<name>.py`. Define Pydantic `Params` (sampled fields need `ge`/`le`), `Slots` and `Response`, plus `constraints`, `marking_criteria` (step → objective), `response_fields`, `spec_refs` and `default_scenario`. Implement `sample`, `render_prompt`, `expected_answer`, `worked_solution`, `mark`, `difficulty`, and optionally `fields` and `checks`.
 2. Decorate it with `@register` and import it in `templates/__init__.py`.
 3. Add at least one scenario that lists it under `compatible_templates`.
