@@ -73,6 +73,11 @@ class WorkingsStep(Base):
         cascade="all, delete-orphan", order_by="WorkingsVerification.id"
     )
 
+    @property
+    def demonstrated(self) -> list["WorkingsInterpretation"]:
+        """What the line itself shows, excluding what the student said they did."""
+        return [i for i in self.interpretations if i.source == "state_difference"]
+
 
 class WorkingsInterpretation(Base):
     """One candidate operation for a step. Several can exist: ambiguity is kept, not resolved."""
@@ -84,7 +89,7 @@ class WorkingsInterpretation(Base):
     rule_id: Mapped[str] = mapped_column(String(80))
     rule_revision: Mapped[int] = mapped_column(Integer)
     argument: Mapped[str | None] = mapped_column(String(60), nullable=True)
-    source: Mapped[str] = mapped_column(String(30))  # state_difference
+    source: Mapped[str] = mapped_column(String(30))  # state_difference | explicit | parser
     matcher_version: Mapped[str] = mapped_column(String(20))
 
 

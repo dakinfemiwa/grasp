@@ -14,6 +14,7 @@ from app.db.session import SessionLocal
 from app.db.session import get_db
 from app.diagnosis.select import open_decision
 from app.diagnosis.service import observe_step
+from app.interpretation.pipeline import InvalidOperation
 from app.mathematics.parse import ParseError
 from app.mathematics.rules import LABELS, Candidate
 from app.models import User, WorkingsAttempt, WorkingsStep
@@ -111,7 +112,7 @@ def step_out(step: WorkingsStep) -> StepOut:
         interpretation_status=step.interpretation_status,  # type: ignore[arg-type]
         candidate_operations=[
             CandidateOut(rule_id=i.rule_id, label=Candidate(i.rule_id, i.argument).label, argument=i.argument)
-            for i in step.interpretations
+            for i in step.demonstrated
             if i.rule_id in LABELS
         ],
         claimed_reason_status=step.claim_status,  # type: ignore[arg-type]
@@ -209,6 +210,7 @@ def post_step(
     user: User = Depends(_step_user),
     verifier: Verifier = Depends(get_verifier),
     kernel: KernelRunner | None = Depends(get_kernel_runner),
+    settings: Settings = Depends(get_settings),
 ) -> StepOut:
     attempt = _owned_attempt(db, attempt_id, user)
     try:
@@ -219,8 +221,13 @@ def post_step(
             sequence=body.sequence,
             text=body.workings.expression,
             claimed_reason=body.claimed_reason,
+            claimed_operation=(body.claimed_operation.rule_id, body.claimed_operation.argument)
+            if body.claimed_operation else None,
+            interpreter=settings.interpreter,
             verifier=verifier,
         )
+    except InvalidOperation as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"{exc} [bad_operation]") from None
     except ParseError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"{exc.message} [{exc.code}]") from None
     except StepConflict as exc:

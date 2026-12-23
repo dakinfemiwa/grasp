@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 
 from app.diagnosis import detectors
 from app.knowledge.schema import Knowledge, Probe
-from app.mathematics.rules import parse_claimed_reason
 from app.models import (
     DiagnosticDecision,
     LearningEvent,
@@ -74,7 +73,7 @@ def _skill_rows(kind, attempt, step, status, after, knowledge, probe, matched):
     outcome = probe.skills if probe else tuple(
         s for s in (knowledge.family_outcomes.get(attempt.family_id),) if s is not None
     )
-    candidates = [i.rule_id for i in step.interpretations]
+    candidates = [i.rule_id for i in step.demonstrated]
     if status == Status.VERIFIED.value:
         bare_number = kind == "expand" and step.sequence == 1 and step.goal_reached and after.lhs.__class__.__name__ in ("Num", "Neg")
         if step.sequence == 1 and step.goal_reached and (not candidates or bare_number):
@@ -89,7 +88,7 @@ def _skill_rows(kind, attempt, step, status, after, knowledge, probe, matched):
     if matched:
         skills = sorted({k for m in matched for k in knowledge.misconceptions[m].skills})
         return [(s, "demonstrated", False, 1.0) for s in skills]
-    claimed = parse_claimed_reason(step.claimed_reason)
+    claimed = next((i for i in step.interpretations if i.source != "state_difference"), None)
     if claimed and claimed.rule_id in knowledge.rule_skills:
         return [(s, "inferred", False, AMBIGUOUS_STRENGTH) for s in knowledge.rule_skills[claimed.rule_id]]
     return [(s, "inferred", False, AMBIGUOUS_STRENGTH) for s in outcome]
@@ -121,7 +120,7 @@ def record_step(db: Session, attempt: WorkingsAttempt, step: WorkingsStep, knowl
         responses = {h.misconception: "other_wrong" for h in probe.hypotheses} if probe and step.sequence == 1 else {}
         responses.update({m: "matches" for m in matched})
     else:
-        shown = detectors.contradicted(before, {i.rule_id for i in step.interpretations})
+        shown = detectors.contradicted(before, {i.rule_id for i in step.demonstrated})
         responses = {m: "correct" for m in shown if m in knowledge.misconceptions}
         if probe and step.sequence == 1 and step.goal_reached:
             responses.update({h.misconception: "correct" for h in probe.hypotheses})

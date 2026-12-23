@@ -1,0 +1,25 @@
+# SYNTHETIC data written by the developer of the interpreters. {n} is replaced by numbers.
+# It can show that code works as intended; it cannot show how students actually write.
+numbers: {train: ["2", "3", "5", "6"], dev: ["4", "7", "9", "12"]}
+phrasings:
+  algebra.add_both:
+    train: ["add {n} to both sides", "add {n}", "added {n} to each side", "plus {n}", "+ {n} on both sides", "i added {n}"]
+    dev: ["adding {n} to both sides", "plus {n} each side", "i did add {n}", "ad {n} to both sides", "add {n} to the left and the right"]
+  algebra.subtract_both:
+    train: ["subtract {n} from both sides", "take away {n}", "minus {n}", "i subtracted {n}", "- {n} from both sides", "took {n} off"]
+    dev: ["subtracting {n}", "take {n} away from each side", "minus {n} on both sides", "subtrct {n} from both sides", "deduct {n} from both", "take off {n}"]
+  algebra.multiply_both:
+    train: ["multiply both sides by {n}", "times by {n}", "multiplied by {n}", "times both sides by {n}", "x both sides multiplied by {n}"]
+    dev: ["multiplying both sides by {n}", "i timesed by {n}", "mutliply by {n}", "do times {n} to both sides", "multiplication by {n}"]
+  algebra.divide_both:
+    train: ["divide both sides by {n}", "divide by {n}", "divided by {n}", "i divided both sides by {n}", "/ {n}", "split by {n}"]
+    dev: ["dividing by {n}", "divde both sides by {n}", "both sides divided by {n}", "÷ {n}", "i did divide by {n}", "divide each side by {n}"]
+  algebra.expand_brackets:
+    train: ["expand", "expand the brackets", "multiply out", "multiplied out the bracket", "distribute", "remove the brackets"]
+    dev: ["expanding the bracket", "multiply out the brackets", "get rid of the brackets", "exapnd the brackets", "opened the brackets", "times out the bracket"]
+  algebra.simplify:
+    train: ["simplify", "collect like terms", "simplified", "combine like terms", "tidy up", "collected the terms"]
+    dev: ["simplifying", "combined the terms", "simplfy", "tidy it up", "collecting like terms", "group like terms"]
+none:  # the right answer is to abstain
+  train: ["idk", "i guessed", "solved it", "the answer", "did the thing", "checked my work", "looked at it", "x is the unknown", "did the same to both sides", "rearranged"]
+  dev: ["not sure", "i just knew", "i did not divide", "i didnt add anything", "used my calculator", "worked it out in my head", "add 3 then divide by 2", "balanced it", "what do i do", "same as before"]

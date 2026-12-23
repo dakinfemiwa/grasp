@@ -211,6 +211,17 @@ export const practiceApi = {
 
 export type VerificationStatus = "VERIFIED" | "DISPROVED" | "UNVERIFIED" | "EXECUTION_ERROR" | "TIMEOUT";
 
+export const OPERATIONS = [
+  { id: "algebra.add_both", label: "Add to both sides", number: true },
+  { id: "algebra.subtract_both", label: "Subtract from both sides", number: true },
+  { id: "algebra.multiply_both", label: "Multiply both sides", number: true },
+  { id: "algebra.divide_both", label: "Divide both sides", number: true },
+  { id: "algebra.expand_brackets", label: "Expand brackets", number: false },
+  { id: "algebra.simplify", label: "Simplify", number: false },
+] as const;
+
+export type OperationId = (typeof OPERATIONS)[number]["id"];
+
 export interface WorkingsStep {
   sequence: number;
   client_step_id: string;
@@ -273,7 +284,13 @@ export const workingsApi = {
   submitStep: (
     token: string | null,
     id: number,
-    body: { client_step_id: string; sequence: number; expression: string; claimed_reason?: string },
+    body: {
+      client_step_id: string;
+      sequence: number;
+      expression: string;
+      claimed_reason?: string;
+      claimed_operation?: { rule_id: OperationId; argument?: string };
+    },
   ) =>
     apiFetch<WorkingsStep>(`/workings/attempts/${id}/steps`, {
       method: "POST",
@@ -283,6 +300,7 @@ export const workingsApi = {
         sequence: body.sequence,
         workings: { format: "math", expression: body.expression },
         ...(body.claimed_reason ? { claimed_reason: body.claimed_reason } : {}),
+        ...(body.claimed_operation ? { claimed_operation: body.claimed_operation } : {}),
       },
     }),
   finish: (token: string | null, id: number) =>

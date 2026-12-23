@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import {
   describeApiError,
   diagnosisApi,
+  OPERATIONS,
+  type OperationId,
   type WorkingsAttempt,
   type WorkingsResult,
   type WorkingsStep,
@@ -128,6 +130,8 @@ export function WorkingsSession() {
   const [error, setError] = useState<string | null>(null);
   const [line, setLine] = useState("");
   const [reason, setReason] = useState("");
+  const [operation, setOperation] = useState<OperationId | "">("");
+  const [amount, setAmount] = useState("");
   // One id per logical submit: a retry after a network failure reuses it, so no duplicate line is stored.
   const pendingId = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -173,6 +177,10 @@ export function WorkingsSession() {
     }
   }
 
+  // An expression has no "both sides".
+  const operations = OPERATIONS.filter((o) => attempt?.kind !== "expand" || !o.number);
+  const takesNumber = operations.some((o) => o.id === operation && o.number);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!attempt || !line.trim()) return;
@@ -185,11 +193,16 @@ export function WorkingsSession() {
         sequence: attempt.steps.length + 1,
         expression: line.trim(),
         claimed_reason: reason.trim() || undefined,
+        claimed_operation: operation
+          ? { rule_id: operation, argument: takesNumber ? amount.trim() || undefined : undefined }
+          : undefined,
       });
       pendingId.current = null;
       setAttempt({ ...attempt, steps: [...attempt.steps, step] });
       setLine("");
       setReason("");
+      setOperation("");
+      setAmount("");
       inputRef.current?.focus();
     } catch (err) {
       // Unreadable input is not stored: let the student fix it and send a new line.
@@ -310,9 +323,46 @@ export function WorkingsSession() {
               autoFocus
             />
           </div>
+          <div className="flex flex-wrap gap-3">
+            <div className="min-w-56 flex-1">
+              <label htmlFor="operation" className="mb-1.5 block text-sm font-medium">
+                Operation <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <select
+                id="operation"
+                className={cn(inputClass, "font-sans text-sm")}
+                value={operation}
+                onChange={(e) => setOperation(e.target.value as OperationId | "")}
+                disabled={busy}
+              >
+                <option value="">Not saying</option>
+                {operations.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {takesNumber && (
+              <div className="w-28">
+                <label htmlFor="amount" className="mb-1.5 block text-sm font-medium">
+                  By
+                </label>
+                <input
+                  id="amount"
+                  className={inputClass}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  autoComplete="off"
+                  maxLength={20}
+                  disabled={busy}
+                />
+              </div>
+            )}
+          </div>
           <div>
             <label htmlFor="reason" className="mb-1.5 block text-sm font-medium">
-              What did you do? <span className="font-normal text-muted">(optional)</span>
+              Or say it in your own words <span className="font-normal text-muted">(optional)</span>
             </label>
             <input
               id="reason"

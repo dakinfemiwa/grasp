@@ -14,7 +14,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.mathematics.rules import RULE_REVISION, Candidate, claim_status, parse_claimed_reason
+from app.interpretation import pipeline
+from app.mathematics.rules import RULE_REVISION, Candidate, claim_status
 from app.mathematics.syntax import Equation, MathState, to_text
 from app.models import WorkingsAttempt, WorkingsInterpretation, WorkingsMarkRun, WorkingsStep, WorkingsVerification
 from app.verification import Claim, Status, VerificationRequest, VerificationResult, Verifier
@@ -80,6 +81,8 @@ def submit_step(
     sequence: int,
     text: str,
     claimed_reason: str | None,
+    claimed_operation: tuple[str, str | None] | None = None,
+    interpreter: str = "patterns",
     verifier: Verifier,
 ) -> StepOutcome:
     """Raises mathematics.parse.ParseError for unreadable input (nothing is stored) and StepConflict."""
@@ -113,8 +116,12 @@ def submit_step(
 
     candidates = demonstrated(kind, before, after)
     interpretation = "unknown" if not candidates else "matched" if len(candidates) == 1 else "ambiguous"
-    claimed = parse_claimed_reason(claimed_reason)
-    claim = "not_given" if not claimed_reason else claim_status(claimed, candidates)
+    if claimed_operation:  # a choice from the list beats anything typed
+        said = pipeline.explicit(*claimed_operation)
+        claimed_reason = claimed_reason or said.candidate.label  # type: ignore[union-attr]
+    else:
+        said = pipeline.from_text(claimed_reason, candidates, interpreter)
+    claim = "not_given" if not claimed_reason else claim_status(said.candidate, candidates)
     consistent = {Status.VERIFIED: "yes", Status.DISPROVED: "no"}.get(original.status, "unknown")
 
     step = WorkingsStep(
@@ -130,6 +137,13 @@ def submit_step(
         goal_reached=consistent == "yes" and is_goal(kind, after),
     )
     step.interpretations = [_interpretation_row(c) for c in candidates]
+    if said.candidate is not None:  # kept apart from what the line demonstrates
+        step.interpretations.append(
+            WorkingsInterpretation(
+                rule_id=said.candidate.rule_id, rule_revision=said.candidate.revision,
+                argument=said.candidate.argument, source=said.source, matcher_version=said.version,
+            )
+        )
     step.verifications = [
         _verification_row("transition", transition, t_before, t_after),
         _verification_row("original", original, o_before, o_after),
@@ -186,7 +200,7 @@ def evidence_for(attempt: WorkingsAttempt) -> list[StepEvidence]:
                 goal_reached=s.goal_reached,
                 transition_status=by_scope.get("transition", Status.EXECUTION_ERROR.value),
                 original_status=by_scope.get("original", Status.EXECUTION_ERROR.value),
-                rule_ids=frozenset(i.rule_id for i in s.interpretations),
+                rule_ids=frozenset(i.rule_id for i in s.demonstrated),
                 interpretation_status=s.interpretation_status,
                 claim_status=s.claim_status,
             )

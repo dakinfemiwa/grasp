@@ -20,11 +20,20 @@ class WorkingsIn(_Strict):
     expression: str = Field(min_length=1, max_length=120)
 
 
+class OperationIn(_Strict):
+    rule_id: Literal[
+        "algebra.add_both", "algebra.subtract_both", "algebra.multiply_both", "algebra.divide_both",
+        "algebra.expand_brackets", "algebra.simplify",
+    ]
+    argument: str | None = Field(default=None, max_length=20)
+
+
 class StepIn(_Strict):
     client_step_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$")
     sequence: int = Field(ge=1, le=100)
     workings: WorkingsIn
     claimed_reason: str | None = Field(default=None, max_length=200)
+    claimed_operation: OperationIn | None = None
 
 
 class CandidateOut(BaseModel):

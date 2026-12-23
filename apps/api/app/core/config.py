@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 from pathlib import Path
 
 from pydantic import field_validator
@@ -29,6 +30,8 @@ class Settings(BaseSettings):
     rate_limit_steps_per_minute: int = 40
     rate_limit_finish_per_minute: int = 20
     rate_limit_diagnosis_per_minute: int = 30
+    # How a student's words about a step are read. "grammar" is only benchmarked on synthetic data so far.
+    interpreter: Literal["patterns", "grammar"] = "patterns"
     rate_limit_attempts_per_hour: int = 30
     rate_limit_practice_per_minute: int = 60
     max_request_body_bytes: int = 16_384
