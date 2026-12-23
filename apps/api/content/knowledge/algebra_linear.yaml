@@ -74,7 +74,7 @@ misconceptions:
 # Original probes. Likelihoods say how likely each kind of response is if the misconception IS / IS NOT held.
 probes:
   - id: probe.expand.numeric
-    family_id: ALG-EXPAND
+    family_id: ALG-EXPAND-NUMERIC
     variant: numeric
     title: "Evaluate a bracket with numbers"
     skills: [algebra.expand.single_bracket]
@@ -84,7 +84,7 @@ probes:
         given_held:     {correct: 0.35, matches: 0.55, other_wrong: 0.10}
         given_not_held: {correct: 0.92, matches: 0.02, other_wrong: 0.06}
   - id: probe.expand.linear
-    family_id: ALG-EXPAND
+    family_id: ALG-EXPAND-LINEAR
     variant: linear
     title: "Expand one bracket"
     skills: [algebra.expand.single_bracket]
@@ -94,7 +94,7 @@ probes:
         given_held:     {correct: 0.10, matches: 0.75, other_wrong: 0.15}
         given_not_held: {correct: 0.85, matches: 0.03, other_wrong: 0.12}
   - id: probe.expand.negative_factor
-    family_id: ALG-EXPAND
+    family_id: ALG-EXPAND-NEGATIVE
     variant: negative
     title: "Expand a bracket with a negative factor"
     skills: [algebra.expand.single_bracket, arithmetic.negatives]

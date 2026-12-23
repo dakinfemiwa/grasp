@@ -36,6 +36,9 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       ENVIRONMENT: ${ENVIRONMENT:-development}
       CLERK_ISSUER: ${CLERK_ISSUER:-}
+      # Set LEAN_SERVICE_URL=http://lean:8080 (and start the `lean` profile) to add background kernel checks.
+      LEAN_SERVICE_URL: ${LEAN_SERVICE_URL:-}
+    networks: [default, lean_net]
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
@@ -61,7 +64,29 @@ services:
       - "127.0.0.1:3000:3000"
     mem_limit: 768m
 
-  # services/lean (pinned Lean 4 + Mathlib verifier) is added once its image builds; see docs/.
+  # Pinned Lean 4 + Mathlib verifier. Optional: `docker compose --profile lean up -d --build lean`.
+  # Isolation: internal-only network (no internet, no published port), read-only root filesystem,
+  # no capabilities, no privilege escalation, CPU/memory/process limits, non-root user.
+  lean:
+    profiles: ["lean"]
+    build:
+      context: .
+      dockerfile: services/lean/Dockerfile
+    networks: [lean_net]
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    cpus: 2
+    mem_limit: 4g
+    environment:
+      LEAN_PROOF_TIMEOUT_S: ${LEAN_PROOF_TIMEOUT_S:-30}
+
+networks:
+  lean_net:
+    internal: true  # api <-> lean only; lean cannot reach the internet
 
 volumes:
   grasp_pgdata:

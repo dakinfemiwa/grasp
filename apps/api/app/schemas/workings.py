@@ -81,7 +81,8 @@ class AttemptOut(BaseModel):
     family_id: str
     family_version: int
     prompt: str
-    start_equation: str
+    start_equation: str  # for kind "expand" this is an expression
+    kind: Literal["equation", "expand"]
     status: str
     steps: list[StepOut]
     result: ResultOut | None = None

@@ -14,12 +14,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.mathematics.parse import parse_equation
-from app.mathematics.rules import RULE_REVISION, Candidate, claim_status, parse_claimed_reason, propose
-from app.mathematics.syntax import Equation, Expr, MathState, Neg, Num, Var, to_text
+from app.mathematics.rules import RULE_REVISION, Candidate, claim_status, parse_claimed_reason
+from app.mathematics.syntax import Equation, MathState, to_text
 from app.models import WorkingsAttempt, WorkingsInterpretation, WorkingsMarkRun, WorkingsStep, WorkingsVerification
 from app.verification import Claim, Status, VerificationRequest, VerificationResult, Verifier
-from app.workings.rubric import RUBRIC_ID, RUBRIC_VERSION, MarkResult, StepEvidence, evidence_hash, mark
+from app.workings.families import candidates as demonstrated
+from app.workings.families import canonical_line, is_goal, kind_of, parse_statement, verification_pair
+from app.workings.rubric import MarkResult, StepEvidence, evidence_hash, mark_family, rubric_identity
 
 MAX_STEPS = 40
 VERIFY_TIMEOUT_S = 5.0
@@ -65,15 +66,6 @@ def _state_hash(before: Equation, after: Equation, claim: Claim) -> str:
     return hashlib.sha256(f"{claim.value}|{to_text(before)}|{to_text(after)}".encode()).hexdigest()
 
 
-def _is_constant(e: Expr) -> bool:
-    return isinstance(e, Num) or (isinstance(e, Neg) and _is_constant(e.arg))
-
-
-def _is_solved_form(eq: Equation) -> bool:
-    """`x = number` (or `number = x`), including negative numbers, which parse as Neg(Num)."""
-    return (isinstance(eq.lhs, Var) and _is_constant(eq.rhs)) or (_is_constant(eq.lhs) and isinstance(eq.rhs, Var))
-
-
 def _find_step(db: Session, attempt_id: int, client_step_id: str) -> WorkingsStep | None:
     return db.scalar(
         select(WorkingsStep).where(WorkingsStep.attempt_id == attempt_id, WorkingsStep.client_step_id == client_step_id)
@@ -105,18 +97,21 @@ def submit_step(
     if sequence != len(steps) + 1:
         raise StepConflict(f"Expected sequence {len(steps) + 1}.")
 
-    after = parse_equation(text)  # ParseError propagates: unreadable lines are not evidence
-    start = parse_equation(attempt.start_equation)
-    before = parse_equation(steps[-1].surface_text) if steps else start
+    kind = kind_of(attempt.family_id)
+    after = parse_statement(kind, text)  # ParseError propagates: unreadable lines are not evidence
+    start = parse_statement(kind, attempt.start_equation)
+    before = parse_statement(kind, steps[-1].surface_text) if steps else start
+    reference_text = steps[-1].surface_text if steps else attempt.start_equation
 
-    transition = safe_verify(verifier, VerificationRequest(MathState(before), MathState(after), Claim.EQUIVALENT))
-    original = (
-        transition
-        if not steps
-        else safe_verify(verifier, VerificationRequest(MathState(start), MathState(after), Claim.EQUIVALENT))
-    )
+    t_before, t_after = verification_pair(kind, reference_text, text)
+    transition = safe_verify(verifier, VerificationRequest(MathState(t_before), MathState(t_after), Claim.EQUIVALENT))
+    if not steps:
+        o_before, o_after, original = t_before, t_after, transition
+    else:
+        o_before, o_after = verification_pair(kind, attempt.start_equation, text)
+        original = safe_verify(verifier, VerificationRequest(MathState(o_before), MathState(o_after), Claim.EQUIVALENT))
 
-    candidates = propose(before, after)
+    candidates = demonstrated(kind, before, after)
     interpretation = "unknown" if not candidates else "matched" if len(candidates) == 1 else "ambiguous"
     claimed = parse_claimed_reason(claimed_reason)
     claim = "not_given" if not claimed_reason else claim_status(claimed, candidates)
@@ -127,17 +122,17 @@ def submit_step(
         sequence=sequence,
         client_step_id=client_step_id,
         surface_text=text.strip(),
-        canonical_text=to_text(after),
+        canonical_text=canonical_line(kind, after),
         claimed_reason=claimed_reason,
         interpretation_status=interpretation,
         claim_status=claim,
         consistent_with_original=consistent,
-        goal_reached=consistent == "yes" and _is_solved_form(after),
+        goal_reached=consistent == "yes" and is_goal(kind, after),
     )
     step.interpretations = [_interpretation_row(c) for c in candidates]
     step.verifications = [
-        _verification_row("transition", transition, before, after),
-        _verification_row("original", original, start, after),
+        _verification_row("transition", transition, t_before, t_after),
+        _verification_row("original", original, o_before, o_after),
     ]
     db.add(step)
     try:
@@ -207,17 +202,18 @@ def record_mark_run(db: Session, attempt: WorkingsAttempt) -> WorkingsMarkRun:
     """
     evidence = evidence_for(attempt)
     digest = evidence_hash(evidence)
+    rubric_id, rubric_version = rubric_identity(attempt.family_id)
     existing = db.scalar(
         select(WorkingsMarkRun).where(
             WorkingsMarkRun.attempt_id == attempt.id,
-            WorkingsMarkRun.rubric_id == RUBRIC_ID,
-            WorkingsMarkRun.rubric_version == RUBRIC_VERSION,
+            WorkingsMarkRun.rubric_id == rubric_id,
+            WorkingsMarkRun.rubric_version == rubric_version,
             WorkingsMarkRun.evidence_hash == digest,
         )
     )
     if existing is not None:
         return existing
-    result = mark(evidence)
+    result = mark_family(attempt.family_id, evidence)
     run = WorkingsMarkRun(
         attempt_id=attempt.id,
         rubric_id=result.rubric_id,
@@ -235,8 +231,8 @@ def record_mark_run(db: Session, attempt: WorkingsAttempt) -> WorkingsMarkRun:
         return db.scalar(
             select(WorkingsMarkRun).where(
                 WorkingsMarkRun.attempt_id == attempt.id,
-                WorkingsMarkRun.rubric_id == RUBRIC_ID,
-                WorkingsMarkRun.rubric_version == RUBRIC_VERSION,
+                WorkingsMarkRun.rubric_id == rubric_id,
+                WorkingsMarkRun.rubric_version == rubric_version,
                 WorkingsMarkRun.evidence_hash == digest,
             )
         )  # type: ignore[return-value]
@@ -248,7 +244,7 @@ def current_result(attempt: WorkingsAttempt) -> MarkResult:
     """What the student sees: the latest stored run, else a fresh (unstored) marking for old attempts."""
     if attempt.mark_runs:
         return MarkResult.from_json(attempt.mark_runs[-1].result_json)
-    return mark(evidence_for(attempt))
+    return mark_family(attempt.family_id, evidence_for(attempt))
 
 
 def finish_attempt(db: Session, attempt: WorkingsAttempt) -> MarkResult:

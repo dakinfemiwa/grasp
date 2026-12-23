@@ -12,10 +12,10 @@ from contextlib import AbstractContextManager
 
 from sqlalchemy.orm import Session
 
-from app.mathematics.parse import parse_equation
 from app.mathematics.syntax import MathState
 from app.models import WorkingsStep
 from app.verification import Claim, Status, VerificationRequest, Verifier
+from app.workings.families import kind_of, verification_pair
 from app.workings.service import FAST_VERIFIER_IDS, _verification_row, safe_verify
 
 log = logging.getLogger("grasp.kernel")
@@ -32,22 +32,22 @@ def run_kernel_checks(session_factory: SessionFactory, lean: Verifier, step_id: 
             if step is None:
                 return 0
             attempt, steps = step.attempt, step.attempt.steps
-            start = parse_equation(attempt.start_equation)
-            after = parse_equation(step.surface_text)
+            kind = kind_of(attempt.family_id)
             previous = steps[step.sequence - 2].surface_text if step.sequence >= 2 else None
-            before = parse_equation(previous) if previous else start
+            refs = {"transition": previous or attempt.start_equation, "original": attempt.start_equation}
             done = {(v.scope, v.verifier) for v in step.verifications}
             stored = 0
-            for scope, source in (("transition", before), ("original", start)):
+            for scope in ("transition", "original"):
+                before_eq, after_eq = verification_pair(kind, refs[scope], step.surface_text)
                 fast = next((v for v in step.verifications if v.scope == scope and v.verifier in FAST_VERIFIER_IDS), None)
                 if fast is None or fast.status != Status.VERIFIED.value or (scope, "lean") in done:
                     continue
-                result = safe_verify(lean, VerificationRequest(MathState(source), MathState(after), Claim.EQUIVALENT), timeout_s)
-                step.verifications.append(_verification_row(scope, result, source, after))
+                result = safe_verify(lean, VerificationRequest(MathState(before_eq), MathState(after_eq), Claim.EQUIVALENT), timeout_s)
+                step.verifications.append(_verification_row(scope, result, before_eq, after_eq))
                 stored += 1
                 if scope == "transition" and step.sequence == 1:  # transition == original for the first line
                     done.add(("original", "lean"))
-                    step.verifications.append(_verification_row("original", result, source, after))
+                    step.verifications.append(_verification_row("original", result, before_eq, after_eq))
                     stored += 1
                     break
             db.commit()

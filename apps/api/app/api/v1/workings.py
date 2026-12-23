@@ -18,6 +18,7 @@ from app.models import User, WorkingsAttempt, WorkingsStep
 from app.schemas.workings import MAX_SEED, AttemptOut, CandidateOut, CreateAttemptIn, CriterionOut, ResultOut, StepIn, StepOut
 from app.verification import ExactVerifier, Status, Verifier
 from app.verification.lean_client import LeanVerifier
+from app.workings.families import KIND_EXPAND, kind_of
 from app.workings.kernel import run_kernel_checks
 from app.workings.questions import FAMILY_ID, generate
 from app.workings.rubric import MarkResult
@@ -74,19 +75,26 @@ def _kernel_checked(step: WorkingsStep) -> bool:
 
 def _feedback(step: WorkingsStep) -> tuple[str, str]:
     t = _transition(step)
+    expand = kind_of(step.attempt.family_id) == KIND_EXPAND
     if t.status in (Status.EXECUTION_ERROR.value, Status.TIMEOUT.value):
         return "The checker is unavailable right now. Your line is saved and has not been marked wrong.", "retry_later"
     if t.status == Status.UNVERIFIED.value:
         return f"I can't check this line automatically ({t.reason_code.replace('_', ' ')}). It has not been marked wrong.", "continue"
     if t.status == Status.DISPROVED.value:
+        if expand:
+            return "This line is not equal to your previous line. Check the step you took.", "revise_step"
         return "This line does not have the same solutions as your previous line. Check the step you took.", "revise_step"
+    if step.goal_reached and expand:
+        return "Your line is equal to the original expression and is finished. Well done.", "done"
     if step.goal_reached:
         return "Your line has the same solutions as the original equation and is solved. Well done.", "done"
     if step.consistent_with_original == "no":
         return (
-            "This line follows correctly from your previous line, but your working has drifted from the original equation.",
+            "This line follows correctly from your previous line, but your working has drifted from the original question.",
             "revise_step",
         )
+    if expand:
+        return "This line is equal to your previous line. Keep going.", "continue"
     return "This line keeps the same solutions. Keep going.", "continue"
 
 
@@ -153,6 +161,7 @@ def attempt_out(attempt: WorkingsAttempt) -> AttemptOut:
         family_version=attempt.family_version,
         prompt=question.prompt,
         start_equation=attempt.start_equation,
+        kind=kind_of(attempt.family_id),
         status=attempt.status,
         steps=[step_out(s) for s in attempt.steps],
         result=result_out(current_result(attempt)) if attempt.status == "finished" else None,

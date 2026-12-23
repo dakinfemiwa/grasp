@@ -20,6 +20,8 @@ from app.verification import Status
 
 RUBRIC_ID = "LIN-BRACKET-SOLVE-MARKS"
 RUBRIC_VERSION = 1
+EXPAND_RUBRIC_ID = "ALG-EXPAND-MARKS"
+EXPAND_RUBRIC_VERSION = 1
 
 _PENDING_STATUSES = {Status.UNVERIFIED.value, Status.EXECUTION_ERROR.value, Status.TIMEOUT.value}
 
@@ -175,3 +177,45 @@ def evidence_hash(steps: list[StepEvidence]) -> str:
         key=lambda r: r[0],
     )
     return hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+
+
+def rubric_identity(family_id: str) -> tuple[str, int]:
+    """(rubric id, version) that marks this family. Versions are bumped per rubric, never edited in place."""
+    if family_id.startswith("ALG-EXPAND"):
+        return EXPAND_RUBRIC_ID, EXPAND_RUBRIC_VERSION
+    return RUBRIC_ID, RUBRIC_VERSION
+
+
+def mark_family(family_id: str, steps: list[StepEvidence]) -> MarkResult:
+    if not family_id.startswith("ALG-EXPAND"):
+        return mark(steps)
+    steps = sorted(steps, key=lambda s: s.sequence)
+    pending = tuple(
+        s.sequence for s in steps if s.transition_status in _PENDING_STATUSES or s.original_status in _PENDING_STATUSES
+    )
+    done = [s for s in steps if s.goal_reached and _verified_from_original(s)]
+    if done:
+        c = CriterionResult(
+            "expanded", "Gives a fully expanded line that equals the original expression.", 1, "awarded",
+            (done[0].sequence,), "A bracket-free line that is identical to the original as a polynomial.",
+        )
+    else:
+        c = CriterionResult(
+            "expanded", "Gives a fully expanded line that equals the original expression.", 1,
+            "pending" if pending else "not_awarded",
+        )
+    return MarkResult(
+        rubric_id=EXPAND_RUBRIC_ID,
+        rubric_version=EXPAND_RUBRIC_VERSION,
+        marks_awarded=1 if done else 0,
+        marks_available=1,
+        criteria=(c,),
+        correctness="correct" if done else ("unresolved" if pending else "not_solved"),
+        completeness="working_shown" if len(steps) > 1 and done else ("answer_only" if done else "none"),
+        unresolved_steps=pending,
+        ambiguous_steps=tuple(s.sequence for s in steps if s.interpretation_status == "ambiguous"),
+        locally_valid_after_error=tuple(
+            s.sequence for s in steps if s.transition_status == Status.VERIFIED.value and s.original_status == Status.DISPROVED.value
+        ),
+        claimed_method_mismatches=tuple(s.sequence for s in steps if s.claim_status == "inconsistent"),
+    )

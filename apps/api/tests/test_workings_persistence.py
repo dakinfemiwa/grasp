@@ -45,7 +45,7 @@ def test_stored_result_round_trips_exactly(client, headers, db):
 def test_resume_shows_the_stored_marking_not_a_recomputation(client, headers, db, monkeypatch):
     attempt_id, first = _finished(client, headers)
     # Even if marking code changed afterwards, an already-stored result is what the student sees.
-    monkeypatch.setattr(service, "mark", lambda evidence: pytest.fail("must not re-mark a finished attempt"))
+    monkeypatch.setattr(service, "mark_family", lambda family_id, evidence: pytest.fail("must not re-mark a finished attempt"))
     resumed = client.get(f"{BASE}/attempts/{attempt_id}", headers=headers).json()
     assert resumed["result"] == first
 
@@ -54,7 +54,6 @@ def test_a_new_rubric_version_appends_a_run_and_keeps_the_old_one(client, header
     attempt_id, _ = _finished(client, headers)
     assert remark(db) == (1, 0)  # same rubric + same evidence: nothing to add
     monkeypatch.setattr(rubric, "RUBRIC_VERSION", 2)
-    monkeypatch.setattr(service, "RUBRIC_VERSION", 2)
     assert remark(db) == (1, 1)
     assert remark(db) == (1, 0)  # running it again is a no-op
     runs = _runs(db, attempt_id)
