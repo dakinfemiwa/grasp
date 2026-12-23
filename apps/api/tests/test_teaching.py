@@ -11,8 +11,10 @@ BASE = "/api/v1/workings/attempts"
 
 
 @pytest.fixture
-def headers(make_token: Callable[..., str]) -> dict[str, str]:
-    return {"Authorization": f"Bearer {make_token()}"}
+def headers(client, make_token: Callable[..., str]) -> dict[str, str]:
+    signed_in = {"Authorization": f"Bearer {make_token()}"}
+    client.put("/api/v1/me/settings", json={"adaptive_enabled": True}, headers=signed_in)
+    return signed_in
 
 
 def start(client, headers, seed):

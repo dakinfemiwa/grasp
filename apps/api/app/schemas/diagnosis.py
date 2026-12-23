@@ -25,6 +25,7 @@ class WorthCheckingOut(BaseModel):
 
 
 class KnowledgeOut(BaseModel):
+    enabled: bool  # false: adaptive tracking is off and both lists are empty
     skills: list[SkillOut]
     worth_checking: list[WorthCheckingOut]
     note: str

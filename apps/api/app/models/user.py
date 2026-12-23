@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import String
+from sqlalchemy import Boolean, String, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TZDateTime, str_enum, utcnow
@@ -17,4 +17,8 @@ class User(Base):
         str_enum(UserRole, "user_role"), default=UserRole.STUDENT, server_default=UserRole.STUDENT.value
     )
     display_name: Mapped[str | None] = mapped_column(String(255))
+    # Adaptive tracking is opt-in (app.diagnosis.consent). The time and wording version record the last choice.
+    adaptive_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    adaptive_changed_at: Mapped[datetime | None] = mapped_column(TZDateTime())
+    adaptive_notice_version: Mapped[str | None] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)

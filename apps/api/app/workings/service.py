@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.interpretation import pipeline
 from app.mathematics.rules import RULE_REVISION, Candidate, claim_status
 from app.mathematics.syntax import Equation, MathState, to_text
-from app.models import WorkingsAttempt, WorkingsInterpretation, WorkingsMarkRun, WorkingsStep, WorkingsVerification
+from app.models import User, WorkingsAttempt, WorkingsInterpretation, WorkingsMarkRun, WorkingsStep, WorkingsVerification
 from app.verification import Claim, Status, VerificationRequest, VerificationResult, Verifier
 from app.workings.families import candidates as demonstrated
 from app.workings.families import canonical_line, is_goal, kind_of, parse_statement, verification_pair
@@ -135,6 +135,7 @@ def submit_step(
         claim_status=claim,
         consistent_with_original=consistent,
         goal_reached=consistent == "yes" and is_goal(kind, after),
+        profiling_eligible=db.scalar(select(User.adaptive_enabled).where(User.id == attempt.user_id)) or False,
     )
     step.interpretations = [_interpretation_row(c) for c in candidates]
     if said.candidate is not None:  # kept apart from what the line demonstrates

@@ -12,6 +12,7 @@ import math
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.diagnosis.consent import adaptive_on
 from app.knowledge.schema import Knowledge, Probe
 from app.models import DiagnosticDecision, StudentMisconceptionState, StudentSkillState, WorkingsAttempt
 from app.workings.questions import MAX_SEED
@@ -98,7 +99,9 @@ def open_decision(db: Session, user_id: int, family_id: str, seed: int) -> Diagn
                DiagnosticDecision.seed == seed)
         .limit(1)
     )
-    return decision if decision and not _answered(db, user_id, decision) else None
+    if decision is None or not adaptive_on(db, user_id):
+        return None
+    return decision if not _answered(db, user_id, decision) else None
 
 
 def next_probe(db: Session, user_id: int, knowledge: Knowledge) -> tuple[DiagnosticDecision, Probe]:

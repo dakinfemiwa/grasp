@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.diagnosis import detectors
+from app.diagnosis.consent import adaptive_on
 from app.knowledge.schema import Knowledge, Probe
 from app.models import (
     DiagnosticDecision,
@@ -96,7 +97,11 @@ def _skill_rows(kind, attempt, step, status, after, knowledge, probe, matched):
 
 
 def record_step(db: Session, attempt: WorkingsAttempt, step: WorkingsStep, knowledge: Knowledge) -> LearningEvent | None:
-    """Add (but do not commit) the event for this step, or None if there is nothing new to record."""
+    """Add (but do not commit) the event for this step, or None if there is nothing new to record.
+
+    Every route to evidence goes through here, including rebuilds, so this is where the opt-in is enforced."""
+    if not step.profiling_eligible or not adaptive_on(db, attempt.user_id):
+        return None
     status = _transition_status(step)
     if status not in (Status.VERIFIED.value, Status.DISPROVED.value):
         return None

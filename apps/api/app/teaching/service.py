@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.diagnosis.consent import adaptive_on
 from app.diagnosis.summary import worth_checking
 from app.knowledge import get_knowledge
 from app.models import LearningEvent, WorkingsAttempt
@@ -21,6 +22,8 @@ _EXPAND_RELEVANT = {"algebra.expand.first_term_only"}
 
 def available(db: Session, attempt: WorkingsAttempt) -> Intervention | None:
     if attempt.purpose != "practice" or attempt.status != "in_progress":
+        return None
+    if not adaptive_on(db, attempt.user_id):  # hints are chosen from what was inferred
         return None
     content = get_teaching()
     if content.review == "draft" and get_settings().environment != "development":

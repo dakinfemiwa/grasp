@@ -35,8 +35,15 @@ PARAMS = BktParams(p0=0.4, learn=0.2, slip=0.1, guess=0.2)
 
 
 @pytest.fixture
-def headers(make_token: Callable[..., str]) -> dict[str, str]:
-    return {"Authorization": f"Bearer {make_token()}"}
+def headers(client: TestClient, make_token: Callable[..., str]) -> dict[str, str]:
+    signed_in = {"Authorization": f"Bearer {make_token()}"}
+    opt_in(client, signed_in)
+    return signed_in
+
+
+def opt_in(client: TestClient, headers: dict[str, str], on: bool = True) -> None:
+    r = client.put(f"{BASE}/me/settings", json={"adaptive_enabled": on}, headers=headers)
+    assert r.status_code == 200, r.json()
 
 
 def start(client, headers, seed=1, family=None) -> dict:
@@ -247,15 +254,15 @@ def test_a_diagnosis_failure_never_fails_the_line_and_can_be_replayed(client, he
 
 
 def test_next_question_is_deterministic_logged_and_leaks_nothing(client, headers, db):
-    first = client.get(f"{BASE}/diagnosis/next", headers=headers).json()
+    first = client.post(f"{BASE}/diagnosis/next", headers=headers).json()
     assert set(first) == {"family_id", "seed", "title", "reason_label"}
-    assert client.get(f"{BASE}/diagnosis/next", headers=headers).json() == first
+    assert client.post(f"{BASE}/diagnosis/next", headers=headers).json() == first
     decision = db.scalar(select(DiagnosticDecision))
     assert count(db, DiagnosticDecision) == 1 and decision.candidates and decision.beliefs["misconceptions"]
 
 
 def test_a_recommended_question_is_diagnostic_and_teaches_nothing(client, headers, db):
-    chosen = client.get(f"{BASE}/diagnosis/next", headers=headers).json()
+    chosen = client.post(f"{BASE}/diagnosis/next", headers=headers).json()
     attempt = start(client, headers, chosen["seed"], chosen["family_id"])
     assert db.get(WorkingsAttempt, attempt["id"]).purpose == "diagnostic"
     step(client, headers, attempt["id"], 1, "0")
@@ -281,4 +288,4 @@ def test_evidence_and_recommendations_are_per_student(client, headers, make_toke
     other = {"Authorization": f"Bearer {make_token('user_other')}"}
     summary = client.get(f"{BASE}/students/me/knowledge", headers=other).json()
     assert all(s["evidence_count"] == 0 for s in summary["skills"])
-    assert client.get(f"{BASE}/diagnosis/next").status_code == 401
+    assert client.post(f"{BASE}/diagnosis/next").status_code == 401

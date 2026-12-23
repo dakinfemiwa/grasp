@@ -6,7 +6,7 @@ Rows are append-only observations: nothing here is a mastery estimate.
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TZDateTime, utcnow
@@ -63,6 +63,8 @@ class WorkingsStep(Base):
     claim_status: Mapped[str] = mapped_column(String(20))
     consistent_with_original: Mapped[str] = mapped_column(String(10))
     goal_reached: Mapped[bool] = mapped_column(Boolean, default=False)
+    # True only if adaptive tracking was on when the line was written; nothing else may be profiled.
+    profiling_eligible: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
 
     attempt: Mapped[WorkingsAttempt] = relationship(back_populates="steps")
