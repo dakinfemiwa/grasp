@@ -1,13 +1,17 @@
 import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, type Page } from "@playwright/test";
 
-export const TEST_EMAIL = process.env.E2E_CLERK_USER_EMAIL;
+export const TEST_USER = process.env.E2E_CLERK_USER;
+const TEST_PASSWORD = process.env.E2E_CLERK_USER_PASSWORD;
 
-/** Signs in through Clerk's testing helper (no password needed; uses the secret key from .env.local). */
+/** Signs in as the Clerk test user (username + password from .env.local; never printed). */
 export async function signIn(page: Page) {
   await setupClerkTestingToken({ page });
   await page.goto("/sign-in");
-  await clerk.signIn({ page, emailAddress: TEST_EMAIL! });
+  await clerk.signIn({
+    page,
+    signInParams: { strategy: "password", identifier: TEST_USER!, password: TEST_PASSWORD! },
+  });
 }
 
 export async function startQuestion(page: Page) {

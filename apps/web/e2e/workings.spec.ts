@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { enterLine, routes, startQuestion, TEST_EMAIL } from "./helpers";
+import { enterLine, routes, startQuestion, TEST_USER } from "./helpers";
 
-// These need a Clerk test user in the development instance: set E2E_CLERK_USER_EMAIL.
-test.skip(!TEST_EMAIL, "set E2E_CLERK_USER_EMAIL to run the signed-in scenarios");
+// These need a Clerk test user in the development instance: see README.
+test.skip(!TEST_USER, "set E2E_CLERK_USER and E2E_CLERK_USER_PASSWORD to run the signed-in scenarios");
 
 test("solving by dividing first earns 3 of 3", async ({ page }) => {
   const q = await startQuestion(page);

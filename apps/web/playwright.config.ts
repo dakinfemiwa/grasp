@@ -37,7 +37,8 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: `"${python}" -m alembic upgrade head && "${python}" -m uvicorn app.main:app --port ${API_PORT}`,
+      // Start from an empty database every run: delete the file, migrate, then serve.
+      command: `"${python}" -c "import os; os.path.exists('e2e-test.db') and os.remove('e2e-test.db')" && "${python}" -m alembic upgrade head && "${python}" -m uvicorn app.main:app --port ${API_PORT}`,
       cwd: apiDir,
       env: apiEnv,
       url: `http://localhost:${API_PORT}/health`,

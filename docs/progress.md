@@ -50,7 +50,8 @@ Not done in M2: mark-award persistence, Vitest/Playwright for the page, rate lim
 
 - Mark persistence (migration `0006_workings_mark_runs`, additive): `finish` stores the marking as an append-only `workings_mark_runs` row, unique per (attempt, rubric id+version, evidence hash), so finishing twice stores one run. Students see the latest run. `python -m app.workings.remark [--attempt N]` re-marks finished attempts with the current rubric and APPENDS a run only if the rubric version or evidence changed; old runs are never edited. Verified: SQLite up/check/down/up, and the same on the compose Postgres. **Not yet applied to the Neon project** (ask first); until it is, finishing an attempt against Neon would fail.
 
-- Browser tests (`apps/web/e2e`, Playwright + `@clerk/testing`): 6 signed-out tests pass against the real stack (sign-up renders, protected pages redirect, API 401). 7 signed-in scenarios are written but **have not been run**: they need a Clerk test user (`E2E_CLERK_USER_EMAIL`). Not wired into CI (none exists).
+- Browser tests (`apps/web/e2e`, Playwright + `@clerk/testing`): **13 passed** against the real stack (6 signed-out, 7 signed in as the Clerk test user `grasp_e2e`). Each run uses a throwaway SQLite API on :8100 and its own web server on :3100 (`.next-e2e`). Not wired into CI (none exists). Note: an unhandled 500 from the API shows in the browser as a CORS/"API unreachable" error because 500 responses carry no CORS headers.
+- Migration 0006 is applied to the Neon project (verified: `alembic current` 0006, `alembic check` clean).
 
 ## Known caveats
 - `compose.yaml` is tracked and secret-free (POSTGRES_PASSWORD is required from the git-ignored `.env`); only `compose.override.yaml` is ignored. A default DB password used to live in history and was scrubbed (see `.githooks/pre-commit` for the guard).
