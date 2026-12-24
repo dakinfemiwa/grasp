@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { enterLine, signIn, TEST_USER } from "./helpers";
+import { enterLine, questionText, signIn, TEST_USER } from "./helpers";
 
 test.skip(!TEST_USER, "set E2E_CLERK_USER and E2E_CLERK_USER_PASSWORD to run the signed-in scenarios");
 // Several navigations each, and the dev server compiles pages on first visit.
@@ -12,7 +12,7 @@ async function startBracketQuestion(page: Page) {
     await page.goto("/practice/linear-equations");
     await page.getByRole("button", { name: "Start a question" }).click();
     await expect(page).toHaveURL(/attempt=\d+/);
-    const prompt = await page.locator("p.font-serif").first().innerText();
+    const prompt = await questionText(page);
     const m = prompt.match(/Solve (\d+)\(x ([+-]) (\d+)\) = (-?\d+)\./);
     if (m && Number(m[1]) > 1) return { a: m[1], sign: m[2], b: m[3], c: m[4] };
   }

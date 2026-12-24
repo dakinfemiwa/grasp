@@ -1,10 +1,12 @@
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
+import { ErrorNotice } from "@/components/ui/notice";
 
-export function LoadState({ error, retry }: { error: string | null; retry: () => void }) {
-  if (!error) return <p role="status" className="text-sm text-muted">Loading…</p>;
+export function LoadState({ error, retry, label, rows }: { error: string | null; retry: () => void; label?: string; rows?: number }) {
+  if (!error) return <Loading label={label} rows={rows} />;
   return (
     <div>
-      <p role="alert" className="text-sm text-bad">{error}</p>
+      <ErrorNotice>{error}</ErrorNotice>
       <Button className="mt-3" variant="outline" onClick={retry}>
         Try again
       </Button>

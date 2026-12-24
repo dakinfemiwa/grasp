@@ -1,10 +1,17 @@
 "use client";
 
-import { Check, Clock, Loader2, Minus, X } from "lucide-react";
+import { Check, Clock, Loader2, Minus, Shuffle, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { equalsPosition, Expression, MathText } from "@/components/maths/notation";
+import { SymbolBar } from "@/components/maths/symbol-bar";
+import { HintNote, QuestionText } from "@/components/practice/question";
 import { Button } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/field";
+import { SectionTitle, SubsectionTitle } from "@/components/ui/heading";
+import { Loading } from "@/components/ui/loading";
+import { ErrorNotice } from "@/components/ui/notice";
 import {
   describeApiError,
   diagnosisApi,
@@ -20,20 +27,22 @@ import {
 import { useWithToken } from "@/lib/use-practice-api";
 import { cn } from "@/lib/utils";
 
-const inputClass =
-  "h-11 w-full rounded-md border border-rule-strong bg-surface px-3 font-mono text-base text-ink placeholder:text-muted/70 disabled:opacity-60";
+/** The API ends a parse error with its code, "[unknown_name]". submit() needs it; students don't. */
+const withoutCode = (message: string) => message.replace(/\s*\[[a-z_]+\]$/, "");
 
 function newStepId() {
   return `s-${crypto.randomUUID()}`;
 }
 
+/** The tick, cross or query a teacher would put beside the line. */
 function StatusMark({ step }: { step: WorkingsStep }) {
   const s = step.verification_status;
-  if (s === "EXECUTION_ERROR" || s === "TIMEOUT")
-    return <Clock aria-hidden className="mt-1 size-4 shrink-0 text-warn" />;
-  if (s === "UNVERIFIED") return <Minus aria-hidden className="mt-1 size-4 shrink-0 text-muted" />;
-  if (s === "DISPROVED") return <X aria-hidden className="mt-1 size-4 shrink-0 text-bad" />;
-  return <Check aria-hidden className="mt-1 size-4 shrink-0 text-good" />;
+  const drifted = s === "VERIFIED" && step.consistent_with_original === "no";
+  const className = "size-4 shrink-0";
+  if (s === "EXECUTION_ERROR" || s === "TIMEOUT") return <Clock aria-hidden className={cn(className, "text-warn")} />;
+  if (s === "UNVERIFIED") return <Minus aria-hidden className={cn(className, "text-muted")} />;
+  if (s === "DISPROVED") return <X aria-hidden strokeWidth={2.5} className={cn(className, "text-bad")} />;
+  return <Check aria-hidden strokeWidth={2.5} className={cn(className, drifted ? "text-warn" : "text-good")} />;
 }
 
 function StatusWord({ step, expand }: { step: WorkingsStep; expand: boolean }) {
@@ -48,10 +57,10 @@ function StatusWord({ step, expand }: { step: WorkingsStep; expand: boolean }) {
           : s === "UNVERIFIED"
             ? ["Can’t be checked automatically", "text-muted"]
             : ["Checker unavailable", "text-warn"];
-  return <span className={cn("text-xs font-medium", tone)}>{text}</span>;
+  return <span className={cn("font-medium", tone)}>{text}</span>;
 }
 
-function ResultPanel({ result }: { result: WorkingsResult }) {
+function ResultPanel({ result, headingRef }: { result: WorkingsResult; headingRef: React.Ref<HTMLHeadingElement> }) {
   const headline =
     result.correctness === "correct"
       ? "You reached the solution."
@@ -59,18 +68,18 @@ function ResultPanel({ result }: { result: WorkingsResult }) {
         ? "Some lines couldn’t be checked, so this is not final."
         : "You did not reach a checked solution this time.";
   return (
-    <section aria-labelledby="result-heading" className="mt-10 border-t border-rule pt-8">
+    <section aria-labelledby="result-heading" className="pt-4">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="result-heading" className="font-serif text-xl font-semibold tracking-tight">
+        <SectionTitle id="result-heading" ref={headingRef} tabIndex={-1} className="scroll-mt-8 outline-none">
           Result
-        </h2>
-        <p className="font-serif text-2xl tabular-nums">
+        </SectionTitle>
+        <p className="font-heading text-xl font-semibold tabular-nums">
           {result.marks_awarded} / {result.marks_available}
-          <span className="ml-1 text-sm text-muted">marks</span>
+          <span className="ml-1.5 font-sans text-sm font-normal text-muted">marks</span>
         </p>
       </div>
-      <p className="mt-2 leading-7">{headline}</p>
-      <ul className="mt-5 divide-y divide-rule border-y border-rule">
+      <p className="mt-1 leading-7">{headline}</p>
+      <ul className="mt-5 divide-y divide-rule border-y border-rule text-sm">
         {result.criteria.map((c) => (
           <li key={c.id} className="flex gap-3 py-3">
             {c.state === "awarded" ? (
@@ -81,14 +90,14 @@ function ResultPanel({ result }: { result: WorkingsResult }) {
               <X aria-hidden className="mt-0.5 size-4 shrink-0 text-bad" />
             )}
             <div>
-              <p className="text-sm">
+              <p className="leading-6">
                 {c.description}{" "}
                 <span className="font-medium">
                   {c.state === "awarded" ? "Awarded" : c.state === "pending" ? "Pending" : "Not shown"}
                 </span>
               </p>
               {c.state === "awarded" && c.evidence_steps.length > 0 && (
-                <p className="mt-0.5 text-xs text-muted">
+                <p className="mt-0.5 text-xs leading-5 text-muted">
                   From line {c.evidence_steps.join(", ")}. {c.basis}
                 </p>
               )}
@@ -113,33 +122,43 @@ function ResultPanel({ result }: { result: WorkingsResult }) {
           {n}
         </p>
       ))}
-      <p className="mt-4 text-xs leading-5 text-muted">{result.note}</p>
+      <p className="mt-4 text-sm leading-6 text-muted">{result.note}</p>
     </section>
   );
 }
 
 function HelpPanel({ help, busy, onPractise }: { help: WorkingsHelp; busy: boolean; onPractise: () => void }) {
   return (
-    <aside aria-label="Hint" className="mt-6 space-y-3 rounded-md border border-rule-strong bg-surface px-4 py-4 text-sm leading-6">
-      <p>{help.hint}</p>
-      <div>
-        <p className="font-medium">An example</p>
-        <ol className="font-mono">
+    <aside aria-label="Hint">
+      <HintNote>
+        <p>
+          <MathText>{help.hint}</MathText>
+        </p>
+        <p className="mt-3 font-medium">An example</p>
+        <ol className="text-base leading-7">
           {help.worked_example.map((line) => (
-            <li key={line}>{line}</li>
+            <li key={line}>
+              <Expression source={line} equalsAt={equalsPosition(help.worked_example)} />
+            </li>
           ))}
         </ol>
-      </div>
-      <p>
-        <span className="font-medium text-good">Works:</span> <span className="font-mono">{help.contrast.valid}</span>
-        <br />
-        <span className="font-medium text-bad">Doesn’t:</span> <span className="font-mono">{help.contrast.invalid}</span>
-        <br />
-        <span className="text-muted">{help.contrast.why}</span>
-      </p>
-      <Button type="button" variant="outline" onClick={onPractise} disabled={busy}>
-        Try a new one on your own
-      </Button>
+        <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+          <dt className="font-medium text-good">Works</dt>
+          <dd className="text-base">
+            <Expression source={help.contrast.valid} />
+          </dd>
+          <dt className="font-medium text-bad">Doesn’t</dt>
+          <dd className="text-base">
+            <Expression source={help.contrast.invalid} />
+          </dd>
+        </dl>
+        <p className="mt-1">
+          <MathText>{help.contrast.why}</MathText>
+        </p>
+        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onPractise} disabled={busy}>
+          Try a new one on your own
+        </Button>
+      </HintNote>
     </aside>
   );
 }
@@ -165,6 +184,8 @@ export function WorkingsSession({ families }: { families: string[] }) {
   // One id per logical submit: a retry after a network failure reuses it, so no duplicate line is stored.
   const pendingId = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLHeadingElement>(null);
+  const [justFinished, setJustFinished] = useState(false);
   // Recommendations need the adaptive opt-in. If this can't be read, the button stays hidden.
   const [adaptive, setAdaptive] = useState(false);
 
@@ -190,12 +211,18 @@ export function WorkingsSession({ families }: { families: string[] }) {
     };
   }, [attemptParam, withToken]);
 
+  // Take the student to their marks when they finish, but not when reopening old work.
+  useEffect(() => {
+    if (justFinished) resultRef.current?.focus();
+  }, [justFinished]);
+
   async function start(familyId?: string) {
     setBusy(true);
     setError(null);
     try {
       const a = await withToken(workingsApi.start, familyId ? { family_id: familyId } : {});
       setAttempt(a);
+      setJustFinished(false);
       router.replace(`${pathname}?attempt=${a.id}`);
     } catch (e) {
       setError(describeApiError(e));
@@ -211,6 +238,7 @@ export function WorkingsSession({ families }: { families: string[] }) {
       const next = await withToken(diagnosisApi.next);
       const a = await withToken(workingsApi.start, { family_id: next.family_id, seed: next.seed });
       setAttempt(a);
+      setJustFinished(false);
       router.replace(`${pathname}?attempt=${a.id}`);
     } catch (e) {
       setError(describeApiError(e));
@@ -278,6 +306,7 @@ export function WorkingsSession({ families }: { families: string[] }) {
     try {
       const result = await withToken(workingsApi.finish, attempt.id);
       setAttempt({ ...attempt, status: "finished", result });
+      setJustFinished(true);
     } catch (e) {
       setError(describeApiError(e));
     } finally {
@@ -285,19 +314,18 @@ export function WorkingsSession({ families }: { families: string[] }) {
     }
   }
 
-  if (attemptParam && loading && !attempt) return <p className="text-sm text-muted">Loading your working…</p>;
+  if (attemptParam && loading && !attempt) return <Loading label="Loading your working…" />;
 
   if (!attempt) {
     return (
-      <div>
-        {error && (
-          <p role="alert" className="mb-4 rounded-md border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad">
-            {error}
-          </p>
-        )}
+      <>
+        {error && <ErrorNotice className="mb-4">{error}</ErrorNotice>}
+        <p className="mb-5 max-w-xl text-sm leading-6 text-muted">
+          Write your solution one line at a time, as you would on paper. Each line is checked as you go.
+        </p>
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => start(families[Math.floor(Math.random() * families.length)])} disabled={busy}>
-            {busy && <Loader2 className="size-4 animate-spin" />}
+            {busy ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Shuffle aria-hidden className="size-4" />}
             Start a question
           </Button>
           {adaptive && (
@@ -306,160 +334,197 @@ export function WorkingsSession({ families }: { families: string[] }) {
             </Button>
           )}
         </div>
-      </div>
+      </>
     );
   }
 
   const finished = attempt.status === "finished";
   const last = attempt.steps[attempt.steps.length - 1];
+  const equalsAt = equalsPosition([attempt.start_equation, ...attempt.steps.map((s) => s.expression)]);
+  const row = "grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2";
+  const margin = "font-heading leading-7 text-muted";
 
   return (
-    <div>
-      <p className="font-serif text-2xl leading-9">{attempt.prompt}</p>
+    <div className="space-y-8">
+      <section aria-labelledby="question-heading" className="space-y-6">
+        <QuestionText>{attempt.prompt}</QuestionText>
+          {help && <HelpPanel help={help} busy={busy} onPractise={() => start(help.transfer_family)} />}
+          {!finished && !help && attempt.help_available && (
+            <HintNote>
+              <p>
+                Something has come up in more than one of your questions. A short hint is available. Lines you
+                write after it won’t count towards your skills summary.
+              </p>
+              <Button className="mt-2" type="button" size="sm" variant="outline" onClick={showHelp} disabled={busy}>
+                Show the hint
+              </Button>
+            </HintNote>
+          )}
+      </section>
 
-      <ol className="mt-8 divide-y divide-rule border-y border-rule" aria-label="Your lines">
-        <li className="flex gap-3 py-3 text-muted">
-          <span className="w-6 shrink-0 text-right font-serif">0.</span>
-          <span className="font-mono">{attempt.start_equation}</span>
-          <span className="ml-auto text-xs">Question</span>
-        </li>
-        {attempt.steps.map((s) => (
-          <li key={s.client_step_id} className="py-3">
-            <div className="flex gap-3">
-              <span className="w-6 shrink-0 text-right font-serif text-muted">{s.sequence}.</span>
-              <StatusMark step={s} />
-              <div className="min-w-0 flex-1">
-                <p className="font-mono text-base">{s.expression}</p>
-                {s.claimed_reason && (
-                  <p className="text-xs text-muted">You said: {s.claimed_reason}</p>
-                )}
-                <p className="mt-1 text-sm leading-6">
-                  <StatusWord step={s} expand={attempt.kind === "expand"} />
-                  <span className="text-muted"> · {s.mathematical_feedback}</span>
+      <section aria-labelledby="working-heading">
+        <SubsectionTitle as="h2" id="working-heading">
+          Your working
+        </SubsectionTitle>
+        <ol aria-label="Your lines" className="mt-3 divide-y divide-rule border-y border-rule">
+          <li className={cn(row, "py-3")}>
+            <span className="col-start-2 flex items-baseline justify-between gap-3 text-lg leading-7">
+              <Expression source={attempt.start_equation} equalsAt={equalsAt} />
+              <span className="font-sans text-xs text-muted">Question</span>
+            </span>
+          </li>
+          {attempt.steps.map((s) => (
+            <li key={s.client_step_id} className={cn(row, "py-3")}>
+              <span className={margin}>{s.sequence}.</span>
+              <div className="min-w-0">
+                <p className="flex items-start justify-between gap-3 text-lg leading-7">
+                  <Expression source={s.expression} equalsAt={equalsAt} className="min-w-0" />
+                  <span className="pt-1.5">
+                    <StatusMark step={s} />
+                  </span>
                 </p>
+                <p className="mt-0.5 text-sm leading-6">
+                  <StatusWord step={s} expand={attempt.kind === "expand"} />
+                  <span className="text-muted">
+                    {" "}· <MathText>{s.mathematical_feedback}</MathText>
+                  </span>
+                </p>
+                {s.claimed_reason && <p className="text-xs leading-5 text-muted">You said: {s.claimed_reason}</p>}
                 {s.candidate_operations.length > 0 && (
-                  <p className="mt-0.5 text-xs text-muted">
+                  <p className="text-xs leading-5 text-muted">
                     {s.interpretation_status === "ambiguous" ? "Could be: " : "Looks like: "}
                     {s.candidate_operations.map((c) => c.label).join(" or ")}
                   </p>
                 )}
               </div>
+            </li>
+          ))}
+        </ol>
+
+        {!finished && (
+          <form onSubmit={submit} className="mt-6">
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <div className="flex items-baseline justify-between gap-4 text-sm">
+                  <label htmlFor="line" className="shrink-0 font-medium">
+                    Line {attempt.steps.length + 1}
+                  </label>
+                  {/* Beside the label, so nothing moves when typing starts. */}
+                  {line.trim() && (
+                    <span aria-hidden className="min-w-0 truncate text-muted">
+                      Reads as <Expression source={line} className="text-ink" />
+                    </span>
+                  )}
+                </div>
+                <p id="line-help" className="text-sm leading-6 text-muted">
+                  Write what comes next, e.g. <Expression source={attempt.kind === "expand" ? "3x + 6" : "x + 2 = 7"} />
+                </p>
+                <input
+                  id="line"
+                  ref={inputRef}
+                  className={fieldClass}
+                  value={line}
+                  onChange={(e) => setLine(e.target.value)}
+                  aria-describedby={error ? "line-help line-error" : "line-help"}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={120}
+                  // Read-only, not disabled: a disabled input would lose the keyboard focus after every line.
+                  readOnly={busy}
+                  autoFocus
+                />
+                <SymbolBar kind={attempt.kind === "expand" ? "expression" : "equation"} disabled={busy} getInput={() => inputRef.current} onInsert={setLine} />
+              </div>
+
+              {error && (
+                <div id="line-error">
+                  <ErrorNotice>{withoutCode(error)}</ErrorNotice>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-3">
+                <Button type="submit" disabled={busy || !line.trim()}>
+                  {busy && <Loader2 aria-hidden className="size-4 animate-spin" />}
+                  Check this line
+                </Button>
+                <Button type="button" variant="outline" onClick={finish} disabled={busy}>
+                  I’m finished
+                </Button>
+              </div>
+
+              <fieldset className="border-t border-rule pt-5">
+                <legend className="sr-only">What you did in this line (optional)</legend>
+                <p aria-hidden className="mb-3 text-sm text-muted">
+                  What did you do? (optional)
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <div className="min-w-40 flex-1">
+                    <label htmlFor="operation" className="mb-1.5 block text-sm font-medium">
+                      Operation
+                    </label>
+                    <select
+                      id="operation"
+                      className={fieldClass}
+                      value={operation}
+                      onChange={(e) => setOperation(e.target.value as OperationId | "")}
+                      disabled={busy}
+                    >
+                      <option value="">Not saying</option>
+                      {operations.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {takesNumber && (
+                    <div className="w-20">
+                      <label htmlFor="amount" className="mb-1.5 block text-sm font-medium">
+                        By
+                      </label>
+                      <input
+                        id="amount"
+                        className={fieldClass}
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                        autoComplete="off"
+                        maxLength={20}
+                        disabled={busy}
+                      />
+                    </div>
+                  )}
+                  <div className="min-w-48 flex-1">
+                    <label htmlFor="reason" className="mb-1.5 block text-sm font-medium">
+                      Or say it in your own words
+                    </label>
+                    <input
+                      id="reason"
+                      className={fieldClass}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      placeholder="e.g. divide both sides by 3"
+                      autoComplete="off"
+                      maxLength={200}
+                      disabled={busy}
+                    />
+                  </div>
+                </div>
+              </fieldset>
             </div>
-          </li>
-        ))}
-      </ol>
+          </form>
+        )}
+      </section>
 
       <div aria-live="polite" className="sr-only">
         {last ? `Line ${last.sequence}: ${last.mathematical_feedback}` : ""}
       </div>
 
-      {error && (
-        <p role="alert" className="mt-4 rounded-md border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad">
-          {error}
-        </p>
-      )}
-
-      {help && <HelpPanel help={help} busy={busy} onPractise={() => start(help.transfer_family)} />}
-      {!finished && !help && attempt.help_available && (
-        <div className="mt-6 rounded-md border border-rule-strong bg-surface px-4 py-3">
-          <p className="text-sm">
-            Something has come up in more than one of your questions. A short hint is available. Lines you
-            write after it won’t count towards your skills summary.
-          </p>
-          <Button className="mt-3" type="button" variant="outline" onClick={showHelp} disabled={busy}>
-            Show the hint
-          </Button>
-        </div>
-      )}
-
-      {!finished && (
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="line" className="mb-1.5 block text-sm font-medium">
-              Line {attempt.steps.length + 1}
-            </label>
-            <input
-              id="line"
-              ref={inputRef}
-              className={inputClass}
-              value={line}
-              onChange={(e) => setLine(e.target.value)}
-              placeholder={attempt.kind === "expand" ? "e.g. 3x + 6" : "e.g. x + 2 = 7"}
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={120}
-              disabled={busy}
-              autoFocus
-            />
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <div className="min-w-56 flex-1">
-              <label htmlFor="operation" className="mb-1.5 block text-sm font-medium">
-                Operation <span className="font-normal text-muted">(optional)</span>
-              </label>
-              <select
-                id="operation"
-                className={cn(inputClass, "font-sans text-sm")}
-                value={operation}
-                onChange={(e) => setOperation(e.target.value as OperationId | "")}
-                disabled={busy}
-              >
-                <option value="">Not saying</option>
-                {operations.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {takesNumber && (
-              <div className="w-28">
-                <label htmlFor="amount" className="mb-1.5 block text-sm font-medium">
-                  By
-                </label>
-                <input
-                  id="amount"
-                  className={inputClass}
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  autoComplete="off"
-                  maxLength={20}
-                  disabled={busy}
-                />
-              </div>
-            )}
-          </div>
-          <div>
-            <label htmlFor="reason" className="mb-1.5 block text-sm font-medium">
-              Or say it in your own words <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <input
-              id="reason"
-              className={cn(inputClass, "font-sans text-sm")}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. divide both sides by 3"
-              autoComplete="off"
-              maxLength={200}
-              disabled={busy}
-            />
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={busy || !line.trim()}>
-              {busy && <Loader2 className="size-4 animate-spin" />}
-              Check this line
-            </Button>
-            <Button type="button" variant="outline" onClick={finish} disabled={busy}>
-              I’m finished
-            </Button>
-          </div>
-        </form>
-      )}
-
-      {finished && attempt.result && <ResultPanel result={attempt.result} />}
+      {finished && error && <ErrorNotice>{error}</ErrorNotice>}
+      {finished && attempt.result && <ResultPanel result={attempt.result} headingRef={resultRef} />}
       {finished && (
-        <Button className="mt-6" variant="outline" onClick={() => router.push(pathname)}>
-          Try another question
+        <Button onClick={() => router.push(pathname)}>
+          <Shuffle aria-hidden className="size-4" /> Try another question
         </Button>
       )}
     </div>

@@ -7,39 +7,41 @@ import { LoadState } from "@/components/topics/load-state";
 import { TopicList } from "@/components/topics/topic-list";
 import { useOverview } from "@/components/topics/use-overview";
 import { buttonVariants } from "@/components/ui/button";
+import { PageTitle, SectionTitle } from "@/components/ui/heading";
+import { cn } from "@/lib/utils";
 
 export function AccountOverview() {
   const { user } = useUser();
   const { overview, error, retry } = useOverview();
   const recent = overview?.recent.flatMap((slug) => overview.topics.filter((t) => t.slug === slug)) ?? [];
   const questions = overview?.topics.reduce((n, t) => n + t.questions, 0) ?? 0;
+  const latest = recent[0];
 
   return (
     <>
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">
-        {user?.username ? `Hello, ${user.username}` : "Your overview"}
-      </h1>
+      <PageTitle>{user?.username ? `Hello, ${user.username}` : "Your overview"}</PageTitle>
       {!overview && (
         <div className="mt-4">
-          <LoadState error={error} retry={retry} />
+          <LoadState error={error} retry={retry} label="Loading your overview…" />
         </div>
       )}
       {overview && (
         <>
-          <p className="mt-3 text-muted">
+          <p className="mt-3 leading-7 text-muted">
             {questions
               ? `You have answered ${questions} ${questions === 1 ? "question" : "questions"}.`
               : "You haven’t answered any questions yet."}
           </p>
-          <Link href={recent[0] ? `/practice/${recent[0].slug}` : "/practice"} className={`${buttonVariants()} mt-6`}>
-            {recent[0] ? `Continue ${recent[0].title.toLowerCase()}` : "Choose a topic"}
+
+          <Link href={latest ? `/practice/${latest.slug}` : "/practice"} className={cn(buttonVariants(), "mt-6 max-w-full")}>
+            <span className="truncate">{latest ? `Continue ${latest.title.toLowerCase()}` : "Choose a topic"}</span>
           </Link>
 
           {recent.length > 0 && (
             <section aria-labelledby="recent-heading" className="mt-12">
-              <h2 id="recent-heading" className="mb-3 font-serif text-xl font-semibold tracking-tight">
+              <SectionTitle id="recent-heading" className="mb-3">
                 Recent topics
-              </h2>
+              </SectionTitle>
               <TopicList topics={recent} />
             </section>
           )}
@@ -50,7 +52,7 @@ export function AccountOverview() {
             ) : (
               <>
                 Grasp is not estimating your confidence.{" "}
-                <Link href="/settings" className="text-accent underline underline-offset-4">
+                <Link href="/settings" className="text-link">
                   Turn on adaptive practice
                 </Link>{" "}
                 if you want it to.

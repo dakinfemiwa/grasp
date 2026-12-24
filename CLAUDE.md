@@ -86,6 +86,9 @@ Any new table about a user must cascade from `users.id` and be added to `export_
 ### Frontend conventions
 - Next.js 16 conventions apply. `proxy.ts` replaces `middleware.ts` and protects `/`, `/practice`, `/progress`, `/workings` and `/settings` with Clerk. In Clerk v7, `<SignedIn>`/`<SignedOut>` are gone; use `<Show when=…>`.
 - All backend calls go through `apiFetch` / `practiceApi` in `lib/api.ts`. Its types mirror the backend Pydantic schemas in `apps/api/app/schemas/`, so update both together. Client components get the token through `useWithToken()` (`lib/use-practice-api.ts`).
+- **Read `DESIGN_SYSTEM.md` before changing anything visual.** It is the approved design: do not restyle, add an accent colour or swap fonts unless asked. Tokens are in `app/globals.css`; components never use raw hex values. Every page uses `PageShell`.
+- Show maths through `components/maths/notation.tsx` (`Expression`, or `MathText` for prose), never as raw text. It typesets only: it must not judge an answer. It displays a true minus sign (U+2212) and some non-breaking spaces, so tests that read maths from the page must allow for both (`questionText` in `e2e/helpers.ts`).
+- The catalogue's domain headings come from `lib/curriculum.ts` (topic slug → domain). A topic missing from it is listed under "Other topics".
 - UI primitives are in `components/ui/` (shadcn-style, Tailwind v4). The practice form is generated from each template's `response_fields` (choice, expression, equation, number, number_list).
 
 ## Adding a template (summary; full steps in README)

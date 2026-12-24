@@ -1,32 +1,42 @@
 @import "tailwindcss";
 
+/*
+ * Grasp's design tokens. DESIGN_SYSTEM.md (repo root) explains when to use each one.
+ * Components use these names only: never a raw hex value, and never a new accent colour.
+ */
 :root {
-  --paper: #faf8f3;
-  --surface: #fffdf9;
-  --sunk: #f1ede3;
-  --ink: #1d1c1a;
-  --muted: #66635b;
-  --rule: #e3ddd0;
-  --rule-strong: #c8c0ae;
-  --accent: #23408e;
-  --accent-soft: #e6ebf7;
-  --good: #2c6b3c;
-  --good-soft: #e3f0e5;
-  --bad: #a8321d;
-  --bad-soft: #f8e6e1;
-  --warn: #7a5200;
-  --warn-soft: #f6ead0;
+  --paper: #f5f7f7; /* page background */
+  --surface: #ffffff; /* grouped rows, editable fields */
+  --surface-locked: #fbfcfc; /* fields that can no longer be edited */
+  --sunk: #e9eeef; /* neutral badges, loading bars */
+  --ink: #19252d; /* text and headings */
+  --muted: #53626b; /* secondary text */
+  --rule: #e0e6e7; /* separators */
+  --rule-strong: #cbd4d6; /* outlines of controls that also carry a text label */
+  --field: #819097; /* outline of an editable field: 3:1 against the page */
+  --accent: #366460; /* actions and selection */
+  --accent-strong: #294e4b; /* actions, hovered */
+  --accent-soft: #e1eeec; /* hovered rows, primary skill badge */
+  --good: #426941;
+  --good-soft: #e6f0e6;
+  --bad: #97392f;
+  --bad-soft: #f8eae7;
+  --warn: #76540f;
+  --warn-soft: #f6eedb;
 }
 
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);
+  --color-surface-locked: var(--surface-locked);
   --color-sunk: var(--sunk);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
+  --color-field: var(--field);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
@@ -34,9 +44,8 @@
   --color-bad-soft: var(--bad-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-serif: var(--font-serif);
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-heading: var(--font-lexend), var(--font-geist), system-ui, sans-serif;
 }
 
 @layer base {
@@ -52,8 +61,12 @@
   body {
     background: var(--paper);
     color: var(--ink);
-    font-family: var(--font-geist-sans), system-ui, sans-serif;
+    font-family: var(--font-geist), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
   }
   :focus-visible {
     outline: 2px solid var(--accent);
@@ -63,6 +76,17 @@
     * {
       transition: none !important;
       animation: none !important;
+      scroll-behavior: auto !important;
     }
+  }
+}
+
+/* An inline link: quiet underline, accent colour. */
+@utility text-link {
+  color: var(--accent);
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+  &:hover {
+    color: var(--accent-strong);
   }
 }

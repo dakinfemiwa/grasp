@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { SectionTitle } from "@/components/ui/heading";
+import { Loading } from "@/components/ui/loading";
+import { ErrorNotice } from "@/components/ui/notice";
 import { describeApiError, diagnosisApi, type KnowledgeSummary } from "@/lib/api";
 import { useWithToken } from "@/lib/use-practice-api";
 
@@ -32,30 +35,28 @@ export function SkillsSummary() {
 
   return (
     <section aria-labelledby="skills-heading">
-      <h2 id="skills-heading" className="font-serif text-xl font-semibold tracking-tight">
-        Skills
-      </h2>
-      {error && <p role="alert" className="mt-3 text-sm text-bad">{error}</p>}
-      {!summary && !error && <p className="mt-3 text-sm text-muted">Loading…</p>}
+      <SectionTitle id="skills-heading">Skills</SectionTitle>
+      {error && <ErrorNotice className="mt-3">{error}</ErrorNotice>}
+      {!summary && !error && <Loading label="Loading your skills…" />}
       {summary && (
         <>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">{summary.note}</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{summary.note}</p>
           {!summary.enabled ? (
-            <Link href="/settings" className="mt-4 inline-block text-sm text-accent underline underline-offset-4">
+            <Link href="/settings" className="mt-3 inline-block py-1 text-sm text-link">
               Turn it on in Settings
             </Link>
           ) : seen.length === 0 ? (
             <p className="mt-4 text-sm text-muted">
               Nothing yet.{" "}
-              <Link href="/practice" className="text-accent underline underline-offset-4">
+              <Link href="/practice" className="text-link">
                 Write some working
               </Link>{" "}
               to see it here.
             </p>
           ) : (
-            <ul className="mt-4 divide-y divide-rule border-y border-rule">
+            <ul className="mt-4 divide-y divide-rule border-y border-rule text-sm">
               {seen.map((s) => (
-                <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3 text-sm">
+                <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3">
                   <span>{s.title}</span>
                   <span className="text-muted">
                     {STATUS_TEXT[s.status]} · {s.evidence_count} {s.evidence_count === 1 ? "line" : "lines"}
@@ -66,7 +67,7 @@ export function SkillsSummary() {
           )}
           {summary.worth_checking.length > 0 && (
             <div className="mt-5">
-              <h3 className="text-sm font-medium">Worth checking</h3>
+              <h3 className="font-heading font-medium">Worth checking</h3>
               <ul className="mt-2 space-y-1 text-sm">
                 {summary.worth_checking.map((w) => (
                   <li key={w.id}>{w.title}</li>

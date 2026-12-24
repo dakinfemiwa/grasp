@@ -1,19 +1,16 @@
-import { SiteHeader } from "@/components/site-header";
+import type { Metadata } from "next";
+
+import { PageShell } from "@/components/page-shell";
 import { TopicMenu } from "@/components/topics/topic-menu";
+
+export const metadata: Metadata = { title: "Practice" };
 
 export default function PracticePage() {
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight">Practice</h1>
-        <p className="mt-3 max-w-xl leading-7 text-muted">
-          Pick a topic and answer as many questions as you like.
-        </p>
-        <div className="mt-8">
-          <TopicMenu />
-        </div>
-      </main>
-    </>
+    <PageShell title="Practice" intro="Choose a topic to start or continue. Answer as many questions as you like." width="catalogue">
+      <div className="mt-8">
+        <TopicMenu />
+      </div>
+    </PageShell>
   );
 }

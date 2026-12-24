@@ -8,13 +8,13 @@ test.describe.configure({ timeout: 90_000 });
 test("a student picks a topic and keeps practising it", async ({ page }) => {
   await signIn(page);
   await page.goto("/practice");
-  await page.getByRole("link", { name: /Quadratic models/ }).click();
+  await page.getByRole("listitem").getByRole("link", { name: /Quadratic models/ }).click();
   await expect(page).toHaveURL(/\/practice\/quadratic-models/, { timeout: 30_000 });
   await page.getByRole("button", { name: "Start a question" }).click();
   await expect(page.getByRole("button", { name: "Check my answer" })).toBeVisible();
-  const first = await page.locator("p.font-serif.text-xl").innerText();
+  const first = await page.getByTestId("question-prompt").innerText();
   await page.getByRole("button", { name: "Next question" }).click();
-  await expect(page.locator("p.font-serif.text-xl")).not.toHaveText(first);
+  await expect(page.getByTestId("question-prompt")).not.toHaveText(first);
 });
 
 test("the overview is about the account and lists recent topics", async ({ page }) => {
@@ -51,12 +51,12 @@ test("a student can focus on one level", async ({ page }) => {
   await signIn(page);
   await page.goto("/practice");
   await page.getByText("GCSE", { exact: true }).first().click();
-  await expect(page.getByRole("link", { name: /Differentiation/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Percentages/ })).toBeVisible();
+  await expect(page.getByRole("listitem").getByRole("link", { name: /Differentiation/ })).toHaveCount(0);
+  await expect(page.getByRole("listitem").getByRole("link", { name: /Percentages/ })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("radio", { name: "GCSE" })).toBeChecked();
   await page.getByText("All", { exact: true }).click();
-  await expect(page.getByRole("link", { name: /Differentiation/ })).toBeVisible();
+  await expect(page.getByRole("listitem").getByRole("link", { name: /Differentiation/ })).toBeVisible();
 });
 
 test("a student can download their data, and deleting needs the typed word", async ({ page }) => {

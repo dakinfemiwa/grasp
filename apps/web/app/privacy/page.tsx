@@ -62,7 +62,7 @@ export default function PrivacyPage() {
             </p>
             <p>
               You can complain to the Information Commissioner’s Office at{" "}
-              <a className="text-accent underline underline-offset-4" href="https://ico.org.uk/make-a-complaint/">
+              <a className="text-link" href="https://ico.org.uk/make-a-complaint/">
                 ico.org.uk
               </a>
               .

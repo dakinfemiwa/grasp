@@ -28,12 +28,17 @@ async function agreeIfAsked(page: Page) {
   await expect(page.getByRole("link", { name: "Overview" })).toBeVisible();
 }
 
+/** The question as plain text. It is typeset with a true minus sign, which the tests read as a hyphen. */
+export async function questionText(page: Page) {
+  return (await page.getByTestId("question-prompt").innerText()).replace(/\u2212/g, "-").replace(/\u00a0/g, " ");
+}
+
 export async function startQuestion(page: Page) {
   await signIn(page);
   await page.goto("/practice/linear-equations");
   await page.getByRole("button", { name: "Start a question" }).click();
   await expect(page).toHaveURL(/attempt=\d+/);
-  const prompt = await page.locator("p.font-serif").first().innerText();
+  const prompt = await questionText(page);
   const m = prompt.match(/Solve (\d+)\(x ([+-]) (\d+)\) = (-?\d+)\./);
   if (!m) throw new Error(`Unexpected question text: ${prompt}`);
   const a = Number(m[1]);

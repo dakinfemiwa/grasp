@@ -33,20 +33,20 @@ export function SignUpAgeStep({ children }: { children: React.ReactNode }) {
   if (state === "passed") return <>{children}</>;
   if (state === "blocked")
     return (
-      <p role="alert" className="text-center text-sm leading-6">
+      <p role="alert" className="leading-7">
         Sorry, you can’t create a Grasp account yet.
       </p>
     );
   return (
     <form onSubmit={submit} className="w-full space-y-4">
-      <h1 className="font-serif text-xl font-semibold">Before you create an account</h1>
+      <h1 className="font-heading text-xl font-semibold tracking-tight">Before you create an account</h1>
       <DateOfBirth value={born} onChange={setBorn} />
       <Button type="submit" disabled={!born}>
         Continue
       </Button>
       <p className="text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/sign-in" className="text-accent underline underline-offset-4">
+        <Link href="/sign-in" className="text-link">
           Sign in
         </Link>
       </p>

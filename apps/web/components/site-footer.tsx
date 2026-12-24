@@ -9,9 +9,9 @@ const links = [
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-rule">
-      <nav aria-label="Legal" className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-5 py-5 text-sm text-muted sm:px-8">
+      <nav aria-label="Legal" className="mx-auto flex max-w-5xl flex-wrap gap-x-6 px-5 py-4 text-sm text-muted sm:px-8">
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className="hover:text-ink">
+          <Link key={l.href} href={l.href} className="inline-flex items-center py-1 hover:text-ink pointer-coarse:min-h-11">
             {l.label}
           </Link>
         ))}

@@ -1,26 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { FocusPicker } from "@/components/topics/focus-picker";
 import { inFocus } from "@/components/topics/levels";
 import { LoadState } from "@/components/topics/load-state";
-import { TopicList } from "@/components/topics/topic-list";
+import { TopicCatalogue } from "@/components/topics/topic-catalogue";
 import { useOverview } from "@/components/topics/use-overview";
-import { describeApiError, type LevelFocus, settingsApi, type TopicProgress } from "@/lib/api";
+import { ErrorNotice } from "@/components/ui/notice";
+import { describeApiError, type LevelFocus, settingsApi } from "@/lib/api";
 import { useWithToken } from "@/lib/use-practice-api";
-
-const GROUPS: { heading: string; has: (t: TopicProgress) => boolean }[] = [
-  { heading: "GCSE", has: (t) => t.levels.some((l) => l !== "a_level") },
-  { heading: "A Level", has: (t) => !t.levels.some((l) => l !== "a_level") },
-];
 
 export function TopicMenu() {
   const withToken = useWithToken();
   const { overview, error, retry } = useOverview();
   const [chosen, setChosen] = useState<LevelFocus | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  if (!overview) return <LoadState error={error} retry={retry} />;
+  if (!overview) return <LoadState error={error} retry={retry} label="Loading topics…" rows={6} />;
   const focus = chosen ?? overview.level_focus;
 
   async function choose(next: LevelFocus) {
@@ -33,23 +30,25 @@ export function TopicMenu() {
     }
   }
 
-  const shown = overview.topics.filter((t) => inFocus(t.levels, focus));
-  // A topic taught at both levels is listed once: under A Level when that is the focus.
-  const groups =
-    focus === "all"
-      ? GROUPS.map((g) => ({ heading: g.heading, topics: shown.filter(g.has) }))
-      : [{ heading: focus === "gcse" ? "GCSE" : "A Level", topics: shown }];
+  const latest = overview.topics.find((t) => t.slug === overview.recent[0]);
 
   return (
     <div>
-      <FocusPicker value={focus} onChange={choose} />
-      {saveError && <p role="alert" className="mt-3 text-sm text-bad">{saveError}</p>}
-      {groups.map((g) => (
-        <section key={g.heading} className="mt-8">
-          <h2 className="mb-3 font-serif text-xl font-semibold tracking-tight">{g.heading}</h2>
-          <TopicList topics={g.topics} />
-        </section>
-      ))}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <FocusPicker value={focus} onChange={choose} />
+        {latest && (
+          <p className="text-sm text-muted">
+            Last practised:{" "}
+            <Link href={`/practice/${latest.slug}`} className="inline-block py-1 font-medium text-link pointer-coarse:py-3">
+              {latest.title}
+            </Link>
+          </p>
+        )}
+      </div>
+      {saveError && <ErrorNotice className="mt-4">{saveError}</ErrorNotice>}
+      <div className="mt-10">
+        <TopicCatalogue topics={overview.topics.filter((t) => inFocus(t.levels, focus))} />
+      </div>
     </div>
   );
 }

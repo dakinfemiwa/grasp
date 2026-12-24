@@ -3,7 +3,9 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
+import { ErrorNotice } from "@/components/ui/notice";
 import { describeApiError, settingsApi } from "@/lib/api";
 import { useWithToken } from "@/lib/use-practice-api";
 
@@ -37,11 +39,8 @@ export function AdaptiveSetting() {
   }
 
   return (
-    <section aria-labelledby="adaptive-heading">
-      <h2 id="adaptive-heading" className="font-serif text-xl font-semibold tracking-tight">
-        Adaptive practice
-      </h2>
-      <div className="mt-3 max-w-xl space-y-3 text-sm leading-6">
+    <SettingsSection id="adaptive-heading" title="Adaptive practice">
+      <div className="space-y-3">
         <p>
           If you turn this on, Grasp uses the lines you write from then on to estimate which skills
           you are finding easy or hard. It uses that to show confidence labels, suggest what to
@@ -52,12 +51,12 @@ export function AdaptiveSetting() {
           and marks are kept either way, and you can practise with it off.
         </p>
       </div>
-      {error && <p role="alert" className="mt-4 text-sm text-bad">{error}</p>}
+      {error && <ErrorNotice className="mt-4">{error}</ErrorNotice>}
       {enabled === null ? (
-        !error && <p className="mt-4 text-sm text-muted">Loading…</p>
+        !error && <p className="text-muted">Loading…</p>
       ) : (
-        <div className="mt-5 flex flex-wrap items-center gap-4">
-          <p role="status" className="text-sm font-medium">
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <p role="status" className="font-medium">
             Adaptive practice is {enabled ? "on" : "off"}.
           </p>
           <Button variant="outline" onClick={() => change(!enabled)} disabled={busy}>
@@ -66,6 +65,6 @@ export function AdaptiveSetting() {
           </Button>
         </div>
       )}
-    </section>
+    </SettingsSection>
   );
 }

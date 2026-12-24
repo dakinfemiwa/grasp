@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { FocusPicker } from "@/components/topics/focus-picker";
+import { SettingsSection } from "@/components/settings/settings-section";
+import { ErrorNotice } from "@/components/ui/notice";
 import { describeApiError, type LevelFocus, settingsApi } from "@/lib/api";
 import { useWithToken } from "@/lib/use-practice-api";
 
@@ -31,11 +33,10 @@ export function LevelSetting() {
   }
 
   return (
-    <section aria-labelledby="level-heading">
-      <h2 id="level-heading" className="font-serif text-xl font-semibold tracking-tight">Your level</h2>
-      <p className="mt-2 mb-4 max-w-xl text-sm leading-6">Choose which topics the practice menu shows.</p>
-      {error && <p role="alert" className="mb-3 text-sm text-bad">{error}</p>}
-      {focus === null ? !error && <p className="text-sm text-muted">Loading…</p> : <FocusPicker value={focus} onChange={change} />}
-    </section>
+    <SettingsSection id="level-heading" title="Your level">
+      <p className="mb-3">Choose which topics the practice menu shows.</p>
+      {error && <ErrorNotice className="mb-3">{error}</ErrorNotice>}
+      {focus === null ? !error && <p className="text-muted">Loading…</p> : <FocusPicker value={focus} onChange={change} />}
+    </SettingsSection>
   );
 }

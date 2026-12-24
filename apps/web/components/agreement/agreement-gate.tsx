@@ -9,6 +9,8 @@ import { useEffect, useState } from "react";
 import { BORN_KEY } from "@/components/agreement/age";
 import { DateOfBirth } from "@/components/agreement/date-of-birth";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
+import { ErrorNotice } from "@/components/ui/notice";
 import { agreementApi, type Agreement, describeApiError } from "@/lib/api";
 import { useWithToken } from "@/lib/use-practice-api";
 
@@ -20,9 +22,17 @@ export function AgreementGate({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const pathname = usePathname();
   if (OPEN_PATHS.some((p) => pathname.startsWith(p))) return <>{children}</>;
-  if (!isLoaded) return null;
+  if (!isLoaded) return <Opening />;
   if (!isSignedIn) return <>{children}</>;
   return <Gate key={userId}>{children}</Gate>;
+}
+
+function Opening() {
+  return (
+    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
+      <Loading label="Opening Grasp…" />
+    </main>
+  );
 }
 
 function Gate({ children }: { children: React.ReactNode }) {
@@ -66,60 +76,66 @@ function Gate({ children }: { children: React.ReactNode }) {
 
   if (agreement && !agreement.required) return <>{children}</>;
   if (!agreement)
-    return (
-      <main className="mx-auto max-w-md px-5 py-16 text-sm">
-        {error ? <p role="alert" className="text-bad">{error}</p> : <p className="text-muted">Loading…</p>}
+    return error ? (
+      <main className="mx-auto w-full max-w-md px-4 py-16">
+        <ErrorNotice>{error}</ErrorNotice>
+        <Button className="mt-4" variant="outline" onClick={() => window.location.reload()}>
+          Try again
+        </Button>
       </main>
+    ) : (
+      <Opening />
     );
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/40 p-4">
-      <form
+      <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="agreement-heading"
-        onSubmit={submit}
-        className="w-full max-w-md space-y-4 rounded-lg border border-rule-strong bg-surface p-6 shadow-xl"
+        className="w-full max-w-md rounded-lg border border-rule bg-surface p-5 sm:p-7"
       >
-        <h2 id="agreement-heading" className="font-serif text-2xl font-semibold tracking-tight">
-          Before you use Grasp
-        </h2>
-        {agreement.age_required && <DateOfBirth value={born} onChange={setBorn} />}
-        <label className="flex gap-3 text-sm leading-6">
-          <input type="checkbox" className="mt-1 size-4" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
-          <span>
-            I agree to the{" "}
-            <Link href="/terms" target="_blank" className="text-accent underline underline-offset-4">
-              Terms and conditions
-            </Link>
-            .
-          </span>
-        </label>
-        <label className="flex gap-3 text-sm leading-6">
-          <input type="checkbox" className="mt-1 size-4" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} />
-          <span>
-            I have read the{" "}
-            <Link href="/privacy" target="_blank" className="text-accent underline underline-offset-4">
-              Privacy policy
-            </Link>{" "}
-            and{" "}
-            <Link href="/cookies" target="_blank" className="text-accent underline underline-offset-4">
-              Cookie policy
-            </Link>
-            .
-          </span>
-        </label>
-        {error && <p role="alert" className="text-sm text-bad">{error}</p>}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={busy || !terms || !privacy || (agreement.age_required && !born)}>
-            {busy && <Loader2 className="size-4 animate-spin" />}
-            Agree and continue
-          </Button>
-          <Button type="button" variant="outline" onClick={() => signOut({ redirectUrl: "/sign-in" })}>
-            Sign out
-          </Button>
-        </div>
-      </form>
+        <form onSubmit={submit} className="space-y-4">
+          <h2 id="agreement-heading" className="font-heading text-2xl font-semibold tracking-tight">
+            Before you use Grasp
+          </h2>
+          {agreement.age_required && <DateOfBirth value={born} onChange={setBorn} />}
+          <label className="flex cursor-pointer gap-3 text-sm leading-6 pointer-coarse:py-2.5">
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-accent" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+            <span>
+              I agree to the{" "}
+              <Link href="/terms" target="_blank" className="text-link">
+                Terms and conditions
+              </Link>
+              .
+            </span>
+          </label>
+          <label className="flex cursor-pointer gap-3 text-sm leading-6 pointer-coarse:py-2.5">
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-accent" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} />
+            <span>
+              I have read the{" "}
+              <Link href="/privacy" target="_blank" className="text-link">
+                Privacy policy
+              </Link>{" "}
+              and{" "}
+              <Link href="/cookies" target="_blank" className="text-link">
+                Cookie policy
+              </Link>
+              .
+            </span>
+          </label>
+          {error && <ErrorNotice>{error}</ErrorNotice>}
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" disabled={busy || !terms || !privacy || (agreement.age_required && !born)}>
+              {busy && <Loader2 className="size-4 animate-spin" />}
+              Agree and continue
+            </Button>
+            <Button type="button" variant="outline" onClick={() => signOut({ redirectUrl: "/sign-in" })}>
+              Sign out
+            </Button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

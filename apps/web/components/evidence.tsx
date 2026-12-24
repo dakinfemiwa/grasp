@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { SectionTitle } from "@/components/ui/heading";
+import { Loading } from "@/components/ui/loading";
+import { ErrorNotice } from "@/components/ui/notice";
 import {
   describeApiError,
   type EvidenceSummary,
@@ -34,63 +37,57 @@ function useEvidenceSummary() {
 }
 
 function Status({ error, loading }: { error: string | null; loading: boolean }) {
-  if (error) return <p role="alert" className="text-sm text-bad">{error}</p>;
-  if (loading) return <p className="text-sm text-muted">Loading…</p>;
+  if (error) return <ErrorNotice>{error}</ErrorNotice>;
+  if (loading) return <Loading label="Loading your marked steps…" />;
   return null;
 }
 
-/** Full per-objective table for the progress page. */
+/** Every marked step, counted against the objective it shows. */
 export function EvidenceTable() {
   const { summary, error } = useEvidenceSummary();
+  const seen = summary?.objectives.filter((o) => o.correct + o.incorrect + o.missing > 0) ?? [];
   return (
-    <section>
-      <p className="max-w-2xl text-sm leading-6 text-muted">
+    <section aria-labelledby="evidence-heading">
+      <SectionTitle id="evidence-heading">Marked steps</SectionTitle>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
         {summary?.note ??
           "Counts of recorded evidence per objective. This is not an estimate of mastery."}{" "}
         A question assesses several objectives, and each marked step counts once for its
         objective.
       </p>
-      <div className="mt-6">
+      <div className="mt-4">
         <Status error={error} loading={!summary} />
-        {summary && (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <caption className="sr-only">Evidence by objective</caption>
-              <thead className="border-b border-rule-strong text-xs text-muted">
-                <tr>
-                  <th scope="col" className="py-2 pr-4 font-medium">Objective</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">Correct</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">Incorrect</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">Missing</th>
-                  <th scope="col" className="py-2 font-medium">Last</th>
+        {summary && seen.length === 0 && (
+          <p className="border-t border-rule pt-4 text-sm text-muted">No marked steps yet.</p>
+        )}
+        {seen.length > 0 && (
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Evidence by objective</caption>
+            <thead className="border-b border-rule-strong text-xs text-muted">
+              <tr>
+                <th scope="col" className="py-2 pr-2 font-medium">Objective</th>
+                <th scope="col" className="px-1.5 py-2 text-right font-medium sm:px-3">Correct</th>
+                <th scope="col" className="px-1.5 py-2 text-right font-medium sm:px-3">Incorrect</th>
+                <th scope="col" className="py-2 pl-1.5 text-right font-medium sm:px-3">Missing</th>
+                <th scope="col" className="hidden py-2 pl-3 font-medium sm:table-cell">Last</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-rule border-b border-rule">
+              {seen.map((o) => (
+                <tr key={o.id}>
+                  <th scope="row" className="py-3 pr-2 font-normal leading-6">{o.title}</th>
+                  <td className="px-1.5 py-3 text-right tabular-nums sm:px-3">{o.correct}</td>
+                  <td className="px-1.5 py-3 text-right tabular-nums sm:px-3">{o.incorrect}</td>
+                  <td className="py-3 pl-1.5 text-right tabular-nums sm:px-3">{o.missing}</td>
+                  <td className="hidden py-3 pl-3 sm:table-cell">
+                    {o.last_outcome && <Badge variant={STEP_BADGE[o.last_outcome]}>{o.last_outcome}</Badge>}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-rule">
-                {summary.objectives.filter((o) => o.correct + o.incorrect + o.missing > 0).map((o) => (
-                  <tr key={o.id}>
-                    <td className="py-3 pr-4">
-                      <span className="mr-2 font-mono text-xs text-muted">{o.id}</span>
-                      {o.title}
-                    </td>
-                    <td className="py-3 pr-4 text-right tabular-nums">{o.correct}</td>
-                    <td className="py-3 pr-4 text-right tabular-nums">{o.incorrect}</td>
-                    <td className="py-3 pr-4 text-right tabular-nums">{o.missing}</td>
-                    <td className="py-3">
-                      {o.last_outcome ? (
-                        <Badge variant={STEP_BADGE[o.last_outcome]}>{o.last_outcome}</Badge>
-                      ) : (
-                        <span className="text-muted">No evidence yet</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
     </section>
   );
 }
-
-/** Dashboard: objectives with evidence on the left; totals and recent attempts on the right. */

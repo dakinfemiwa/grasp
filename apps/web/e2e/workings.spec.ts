@@ -35,7 +35,7 @@ test("working is kept when the page is reloaded", async ({ page }) => {
   const first = routes(q).divideFirst[0];
   await enterLine(page, first, 1);
   await page.reload();
-  await expect(page.getByRole("list", { name: "Your lines" })).toContainText(first);
+  await expect(page.getByRole("list", { name: "Your lines" })).toContainText(first.replace(/-/g, "\u2212"));
 });
 
 test("finishing closes the form and keeps the result on reload", async ({ page }) => {

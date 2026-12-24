@@ -4,9 +4,13 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import { Download, Loader2 } from "lucide-react";
 import { useState } from "react";
 
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/field";
+import { ErrorNotice } from "@/components/ui/notice";
 import { accountApi, describeApiError } from "@/lib/api";
 import { useWithToken } from "@/lib/use-practice-api";
+import { cn } from "@/lib/utils";
 
 export function YourData() {
   const withToken = useWithToken();
@@ -55,22 +59,19 @@ export function YourData() {
   }
 
   return (
-    <section aria-labelledby="data-heading">
-      <h2 id="data-heading" className="font-serif text-xl font-semibold tracking-tight">
-        Your data
-      </h2>
-      <p className="mt-2 max-w-xl text-sm leading-6">Download a copy of everything Grasp holds about you.</p>
+    <SettingsSection id="data-heading" title="Your data">
+      <p>Download a copy of everything Grasp holds about you.</p>
       <Button className="mt-3" variant="outline" onClick={download} disabled={busy !== null}>
         {busy === "export" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
         Download my data
       </Button>
 
-      <form onSubmit={remove} className="mt-8 max-w-xl space-y-3">
-        <h3 className="text-sm font-medium">Delete my account</h3>
-        <p className="text-sm leading-6">
+      <form onSubmit={remove} className="mt-8 space-y-3">
+        <h3 className="font-heading text-base font-medium">Delete my account</h3>
+        <p>
           This permanently removes your sign-in, your answers, your marks and your settings. It can’t be undone.
         </p>
-        <label htmlFor="confirm-delete" className="block text-sm">
+        <label htmlFor="confirm-delete" className="block">
           Type <strong>delete</strong> to confirm
         </label>
         <input
@@ -78,16 +79,16 @@ export function YourData() {
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           autoComplete="off"
-          className="h-10 w-48 rounded-md border border-rule-strong bg-surface px-3 text-sm text-ink"
+          className={cn(fieldClass, "max-w-56")}
         />
         <div>
-          <Button type="submit" variant="outline" disabled={confirm !== "delete" || busy !== null}>
+          <Button type="submit" variant="danger" disabled={confirm !== "delete" || busy !== null}>
             {busy === "delete" && <Loader2 className="size-4 animate-spin" />}
             Delete my account
           </Button>
         </div>
       </form>
-      {error && <p role="alert" className="mt-3 text-sm text-bad">{error}</p>}
-    </section>
+      {error && <ErrorNotice className="mt-3">{error}</ErrorNotice>}
+    </SettingsSection>
   );
 }

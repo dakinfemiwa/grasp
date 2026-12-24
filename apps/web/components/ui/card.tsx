@@ -19,7 +19,7 @@ const CardHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
 );
 
 const CardTitle = ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
-  <h2 className={cn("font-serif text-xl font-semibold tracking-tight text-ink", className)} {...props} />
+  <h2 className={cn("font-heading text-xl font-semibold tracking-tight text-ink", className)} {...props} />
 );
 
 const CardDescription = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
