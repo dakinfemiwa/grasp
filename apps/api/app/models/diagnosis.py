@@ -102,6 +102,8 @@ class StudentSkillState(Base):
     model_version: Mapped[str] = mapped_column(String(20))
     mastery: Mapped[float] = mapped_column(Float)
     evidence_count: Mapped[int] = mapped_column(Integer)
+    # Similar and repeated questions count for less than one each (app.diagnosis.exposure).
+    effective_evidence: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
     content_hash: Mapped[str] = mapped_column(String(64))
 
 

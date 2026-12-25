@@ -60,7 +60,8 @@ def test_confidence_exists_only_for_answers_given_while_adaptive_practice_is_on(
     assert linear(client, me)["questions"] == 5 and linear(client, me)["confidence"] is None
     client.put(f"{BASE}/me/settings", json={"adaptive_enabled": True}, headers=me)
     assert linear(client, me)["confidence"] == "not_enough"  # earlier answers are not reached back for
-    for seed in range(5, 10):
+    for seed in range(5, 18):  # one full result, then twelve at a third
+        assert linear(client, me)["confidence"] == "not_enough"
         solve(client, me, seed)
     assert linear(client, me)["confidence"] == "secure"
     client.put(f"{BASE}/me/settings", json={"adaptive_enabled": False}, headers=me)
@@ -70,9 +71,9 @@ def test_confidence_exists_only_for_answers_given_while_adaptive_practice_is_on(
 
 
 def test_labels():
-    assert confidence_label([1.0] * 4) == "not_enough"
-    assert confidence_label([1.0] * 4 + [0.0]) == "secure"
-    assert confidence_label([0.0] * 10 + [0.5] * 10) == "developing"
+    assert confidence_label([(1.0, 1.0)] * 4) == "not_enough"
+    assert confidence_label([(1.0, 1.0)] * 4 + [(0.0, 1.0)]) == "secure"
+    assert confidence_label([(0.0, 1.0)] * 10 + [(0.5, 1.0)] * 10) == "developing"
 
 
 def test_level_focus_is_saved_on_its_own_and_every_topic_has_a_level(client, me):

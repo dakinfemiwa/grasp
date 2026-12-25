@@ -2,7 +2,7 @@
 
 from app.knowledge.schema import BktParams
 
-MODEL_VERSION = "bkt-1"
+MODEL_VERSION = "bkt-2"  # bkt-1 plus `weight`
 FLOOR, CEILING = 0.001, 0.999
 
 
@@ -17,10 +17,13 @@ def posterior(p: float, correct: bool, slip: float, guess: float) -> float:
     return _clamp(p * slip / (p * slip + (1 - p) * (1 - guess)))
 
 
-def update(p: float, correct: bool, params: BktParams, *, strength: float = 1.0, learn: bool = False) -> float:
+def update(
+    p: float, correct: bool, params: BktParams, *, strength: float = 1.0, learn: bool = False, weight: float = 1.0
+) -> float:
     """One observation. `strength` < 1 moves only part of the way (ambiguous or weak evidence).
-    `learn` applies the acquisition transition, for genuine practice opportunities only."""
-    after = p + strength * (posterior(p, correct, params.slip, params.guess) - p)
+    `learn` applies the acquisition transition, for genuine practice opportunities only.
+    `weight` < 1 shrinks both, for work that resembles earlier work (app.diagnosis.exposure)."""
+    after = p + weight * strength * (posterior(p, correct, params.slip, params.guess) - p)
     if learn:
-        after += (1 - after) * params.learn
+        after += (1 - after) * params.learn * weight
     return _clamp(after)

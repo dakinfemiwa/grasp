@@ -2,8 +2,7 @@
 
 Activity (when, how many) is the student's own history and is always shown. Confidence is an inference, so it
 exists only while adaptive practice is on and only from answers given while it was on. It is computed on read and
-never stored. It uses independent work only: one result per distinct question, given without a hint and before the
-solution was shown. The thresholds are provisional and have not been calibrated against real students.
+never stored. Similar, repeated and helped answers count for much less (app.diagnosis.exposure). The thresholds are provisional and have not been calibrated against real students.
 """
 
 import json
@@ -13,9 +12,10 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.diagnosis.exposure import Exposure
 from app.models import Evidence, LearningEvent, QuestionInstance, Topic, User, WorkingsAttempt
 
-MIN_QUESTIONS = 5
+MIN_QUESTIONS = 5  # total weight needed, so five only if each is a different kind of question
 WINDOW = 10
 SECURE_AT = 0.8
 
@@ -28,28 +28,34 @@ class TopicProgress:
     confidence: str | None = None  # None while adaptive practice is off
 
 
-def confidence_label(scores: list[float]) -> str:
-    """`scores` are oldest first, each the share of one question the student got right."""
-    if len(scores) < MIN_QUESTIONS:
+@dataclass(frozen=True)
+class Result:
+    when: datetime
+    question: str  # identifies the exact question
+    structure: str  # identifies the kind of question, whatever its numbers
+    score: float | None  # None: not eligible for any estimate
+    helped: bool = False
+
+
+def confidence_label(results: list[tuple[float, float]]) -> str:
+    """`results` are (score, weight), oldest first; a score is the share of one question the student got right."""
+    if sum(weight for _, weight in results) < MIN_QUESTIONS - 1e-9:
         return "not_enough"
-    recent = scores[-WINDOW:]
-    return "secure" if sum(recent) / len(recent) >= SECURE_AT else "developing"
+    recent = results[-WINDOW:]
+    average = sum(s * w for s, w in recent) / sum(w for _, w in recent)
+    return "secure" if average >= SECURE_AT else "developing"
 
 
-def first_results(rows: list[tuple[datetime, str, float | None]]) -> list[float]:
-    """The first eligible score for each distinct question. `rows` are oldest first."""
-    first: dict[str, float] = {}
-    for _, question, score in rows:
-        if score is not None:
-            first.setdefault(question, score)
-    return list(first.values())
+def weighted(rows: list[Result]) -> list[tuple[float, float]]:
+    """(score, weight) for the eligible results. `rows` are oldest first."""
+    exposure = Exposure()
+    return [(r.score, exposure.weigh(r.question, r.structure, helped=r.helped)) for r in rows if r.score is not None]
 
 
 def topic_progress(db: Session, user: User) -> list[TopicProgress]:
     topics = list(db.scalars(select(Topic).order_by(Topic.position)))
     by_source = {source: t.slug for t in topics for source in t.sources}
-    # (when, which question, eligible score or None) per topic
-    done: dict[str, list[tuple[datetime, str, float | None]]] = {t.slug: [] for t in topics}
+    done: dict[str, list[Result]] = {t.slug: [] for t in topics}
 
     answers = db.execute(
         select(Evidence, QuestionInstance.template_id, QuestionInstance.parameters)
@@ -61,10 +67,13 @@ def topic_progress(db: Session, user: User) -> list[TopicProgress]:
         if (slug := by_source.get(template_id)) is None or not evidence.marking:
             continue
         score = sum(s["outcome"] == "correct" for s in evidence.marking) / len(evidence.marking)
-        # The solution is returned with the first marking, so later attempts are practice, not evidence.
-        independent = evidence.profiling_eligible and evidence.attempt_number == 1 and not evidence.hints_used
-        question = f"{template_id}:{json.dumps(parameters, sort_keys=True)}"
-        done[slug].append((evidence.created_at, question, score if independent else None))
+        done[slug].append(Result(
+            when=evidence.created_at,
+            question=f"{template_id}:{json.dumps(parameters, sort_keys=True)}",
+            structure=template_id,
+            score=score if evidence.profiling_eligible else None,
+            helped=bool(evidence.hints_used),
+        ))
 
     attempts = db.scalars(
         select(WorkingsAttempt)
@@ -85,15 +94,21 @@ def topic_progress(db: Session, user: User) -> list[TopicProgress]:
         if (slug := by_source.get(attempt.family_id)) is None or not attempt.steps:
             continue
         eligible = [s for s in attempt.steps if s.profiling_eligible]
-        counts = bool(eligible) and attempt.id not in helped and (solved or attempt.status == "finished")
+        counts = bool(eligible) and (solved or attempt.status == "finished")
         score = float(any(s.goal_reached for s in eligible)) if counts else None
-        done[slug].append((attempt.created_at, f"{attempt.family_id}:{attempt.start_equation}", score))
+        done[slug].append(Result(
+            when=attempt.created_at,
+            question=f"{attempt.family_id}:{attempt.start_equation}",
+            structure=attempt.family_id,
+            score=score,
+            helped=attempt.id in helped,
+        ))
 
     result = []
     for t in topics:
-        rows = sorted(done[t.slug], key=lambda r: r[0])
-        progress = TopicProgress(topic=t, questions=len({q for _, q, _ in rows}), last_at=rows[-1][0] if rows else None)
+        rows = sorted(done[t.slug], key=lambda r: r.when)
+        progress = TopicProgress(topic=t, questions=len({r.question for r in rows}), last_at=rows[-1].when if rows else None)
         if user.adaptive_enabled:
-            progress.confidence = confidence_label(first_results(rows))
+            progress.confidence = confidence_label(weighted(rows))
         result.append(progress)
     return result

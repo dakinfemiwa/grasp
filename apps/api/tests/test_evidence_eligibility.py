@@ -1,13 +1,16 @@
-"""Only independent work on distinct questions may raise an estimate (PEDAGOGY.md sections 6 and 9)."""
+"""Similar, repeated and helped work raises an estimate much more slowly (PEDAGOGY.md sections 3, 6 and 9)."""
 
 import secrets
 
 import pytest
+from sqlalchemy import select
 
 from app.api.v1 import practice, workings
 from app.catalogue import load_catalogue
 from app.catalogue.topics import load_topics
+from app.diagnosis.exposure import HELPED, REPEAT, SIMILAR, Exposure
 from app.engine import generate, get_template
+from app.models import StudentSkillState
 from app.seed import sync_catalogue, sync_topics
 from app.workings.questions import generate as workings_question
 
@@ -49,9 +52,20 @@ def skills(client, me):
     return {s["id"]: (s["status"], s["evidence_count"]) for s in client.get(f"{BASE}/students/me/knowledge", headers=me).json()["skills"]}
 
 
-def test_copying_the_solution_never_raises_confidence(client, me):
+def test_weights_shrink_with_similarity_and_repeats_are_bounded():
+    e = Exposure()
+    assert e.weigh("q1", "solve") == 1.0
+    assert e.weigh("q2", "solve") == SIMILAR  # same kind, new numbers
+    assert e.weigh("q3", "build") == 1.0  # a different kind
+    assert sum(e.weigh("q1", "solve") for _ in range(1000)) <= REPEAT / (1 - REPEAT) + 1e-9
+    helped = Exposure()
+    assert helped.weigh("q1", "solve", helped=True) == HELPED
+    assert helped.weigh("q2", "solve") == 1.0  # the first unaided answer still counts in full
+
+
+def test_copying_the_solution_never_reaches_a_label(client, me):
     answer(client, me, 3, response={})
-    for _ in range(9):
+    for _ in range(25):
         answer(client, me, 3)
     t = topic(client, me, "differentiation")
     assert (t["questions"], t["confidence"]) == (1, "not_enough")
@@ -59,29 +73,37 @@ def test_copying_the_solution_never_raises_confidence(client, me):
     assert (counts["CAL-01"]["correct"], counts["CAL-01"]["missing"]) == (0, 1)
 
 
-def test_five_different_questions_answered_alone_still_count(client, me):
-    for seed in range(5):
+def test_similar_questions_raise_confidence_slowly(client, me):
+    labels = []
+    for seed in range(13):
         answer(client, me, seed)
-    assert topic(client, me, "differentiation")["confidence"] == "secure"
+        labels.append(topic(client, me, "differentiation")["confidence"])
+    assert labels == ["not_enough"] * 12 + ["secure"]
 
 
-def test_answers_given_with_a_hint_do_not_count(client, me):
-    for seed in range(8):
+def test_hinted_answers_count_for_less(client, me):
+    for seed in range(20):
         answer(client, me, seed, hints=["derivative"])
     t = topic(client, me, "differentiation")
-    assert (t["questions"], t["confidence"]) == (8, "not_enough")
+    assert (t["questions"], t["confidence"]) == (20, "not_enough")
 
 
-def test_repeating_one_equation_counts_once(client, me):
+def test_repeating_one_equation_moves_skills_a_little_but_never_to_secure(client, me, db):
+    def state():
+        return {s.skill_id: s for s in db.scalars(select(StudentSkillState).execution_options(populate_existing=True))}
+
     solve_in_two_lines(client, me, 1)
-    once = skills(client, me)
-    for _ in range(5):
+    once = {k: (s.mastery, s.effective_evidence) for k, s in state().items()}
+    solve_in_two_lines(client, me, 1)
+    twice = {k: (s.mastery, s.effective_evidence) for k, s in state().items()}
+    for k, (mastery, effective) in once.items():
+        assert mastery < twice[k][0] and twice[k][1] == pytest.approx(effective * (1 + REPEAT))
+    for _ in range(10):
         solve_in_two_lines(client, me, 1)
-    assert skills(client, me) == once
-    t = topic(client, me, "linear-equations")
-    assert (t["questions"], t["confidence"]) == (1, "not_enough")
-    solve_in_two_lines(client, me, 2)
-    assert skills(client, me) != once
+    assert {status for status, _ in skills(client, me).values()} == {"not_enough_evidence"}
+    for seed in range(2, 9):  # different equations of the same kind do get there
+        solve_in_two_lines(client, me, seed)
+    assert skills(client, me)["algebra.solve.add_subtract"][0] == "secure"
 
 
 def test_a_question_just_answered_is_not_given_again(client, me, monkeypatch):

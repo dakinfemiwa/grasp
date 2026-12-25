@@ -1,7 +1,7 @@
 """Belief states are a pure function of the stored evidence and the current content.
 
 Recomputed from scratch for one student each time, so incremental and rebuilt states cannot differ.
-Assisted work, and answering the same question again, is kept but does not move any estimate. Evidence about an older revision of a skill or
+Assisted work is kept but does not move any estimate. Similar and repeated questions move it less (exposure.py). Evidence about an older revision of a skill or
 misconception is not pooled with the current one.
 """
 
@@ -11,6 +11,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.diagnosis import bkt, misconceptions
+from app.diagnosis.exposure import Exposure
 from app.knowledge.schema import Knowledge
 from app.models import (
     LearningEvent,
@@ -28,6 +29,7 @@ _PRIORITY = {"matches": 2, "other_wrong": 1, "correct": 0}
 class SkillBelief:
     mastery: float
     evidence_count: int
+    effective_evidence: float  # evidence_count with similar and repeated work counted at its reduced weight
 
 
 @dataclass(frozen=True)
@@ -37,16 +39,20 @@ class MisconceptionBelief:
     contradicting_items: int
 
 
-def skill_beliefs(rows: list[SkillEvidence], knowledge: Knowledge) -> dict[str, SkillBelief]:
-    state: dict[str, tuple[float, int]] = {}
+def skill_beliefs(
+    rows: list[SkillEvidence], knowledge: Knowledge, weights: dict[int, float] | None = None
+) -> dict[str, SkillBelief]:
+    """`weights` is per event id; an event that is not listed counts in full."""
+    state: dict[str, tuple[float, int, float]] = {}
     for r in sorted(rows, key=lambda r: r.id):
         skill = knowledge.skills.get(r.skill_id)
         if r.assisted or skill is None or skill.revision != r.skill_revision:
             continue
-        p, n = state.get(skill.id, (skill.bkt.p0, 0))
-        p = bkt.update(p, r.correct, skill.bkt, strength=r.strength, learn=r.learning_opportunity)
-        state[skill.id] = (p, n + 1)
-    return {k: SkillBelief(p, n) for k, (p, n) in state.items()}
+        w = (weights or {}).get(r.event_id, 1.0)
+        p, n, total = state.get(skill.id, (skill.bkt.p0, 0, 0.0))
+        p = bkt.update(p, r.correct, skill.bkt, strength=r.strength, learn=r.learning_opportunity, weight=w)
+        state[skill.id] = (p, n + 1, total + w)
+    return {k: SkillBelief(*v) for k, v in state.items()}
 
 
 def misconception_beliefs(rows: list[MisconceptionEvidence], knowledge: Knowledge) -> dict[str, MisconceptionBelief]:
@@ -73,22 +79,26 @@ def misconception_beliefs(rows: list[MisconceptionEvidence], knowledge: Knowledg
     return {k: MisconceptionBelief(*v) for k, v in state.items()}
 
 
-def first_time_evidence(db: Session, user_id: int) -> list[SkillEvidence]:
-    """Skill evidence without repeats: a question answered again in a later attempt adds nothing new."""
+def event_weights(db: Session, user_id: int) -> dict[int, float]:
+    """Weight per learning event. Every line of one attempt shares the weight of that attempt."""
     rows = db.execute(
-        select(SkillEvidence, LearningEvent.attempt_id, WorkingsAttempt.family_id, WorkingsAttempt.start_equation)
-        .join(LearningEvent, LearningEvent.id == SkillEvidence.event_id)
+        select(LearningEvent.id, LearningEvent.attempt_id, WorkingsAttempt.family_id, WorkingsAttempt.start_equation)
         .join(WorkingsAttempt, WorkingsAttempt.id == LearningEvent.attempt_id)
-        .where(SkillEvidence.user_id == user_id)
-        .order_by(SkillEvidence.id)
+        .where(LearningEvent.user_id == user_id, LearningEvent.event_type == "step", LearningEvent.assisted.is_(False))
+        .order_by(LearningEvent.id)
     )
-    first: dict[tuple[str, str], int | None] = {}
-    return [row for row, attempt, family, question in rows if first.setdefault((family, question), attempt) == attempt]
+    exposure, per_attempt, weights = Exposure(), {}, {}
+    for event, attempt, family, question in rows:
+        if attempt not in per_attempt:
+            per_attempt[attempt] = exposure.weigh(f"{family}:{question}", family)
+        weights[event] = per_attempt[attempt]
+    return weights
 
 
 def project(db: Session, user_id: int, knowledge: Knowledge) -> None:
     """Replace this student's state rows. Does not commit."""
-    skills = skill_beliefs(first_time_evidence(db, user_id), knowledge)
+    rows = list(db.scalars(select(SkillEvidence).where(SkillEvidence.user_id == user_id)))
+    skills = skill_beliefs(rows, knowledge, event_weights(db, user_id))
     beliefs = misconception_beliefs(
         list(db.scalars(select(MisconceptionEvidence).where(MisconceptionEvidence.user_id == user_id))), knowledge
     )
@@ -97,7 +107,8 @@ def project(db: Session, user_id: int, knowledge: Knowledge) -> None:
     db.add_all(
         StudentSkillState(
             user_id=user_id, skill_id=k, skill_revision=knowledge.skills[k].revision, model_version=bkt.MODEL_VERSION,
-            mastery=b.mastery, evidence_count=b.evidence_count, content_hash=knowledge.content_hash,
+            mastery=b.mastery, evidence_count=b.evidence_count,
+            effective_evidence=b.effective_evidence, content_hash=knowledge.content_hash,
         )
         for k, b in sorted(skills.items())
     )

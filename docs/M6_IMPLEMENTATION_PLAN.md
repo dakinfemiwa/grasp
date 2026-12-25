@@ -4,13 +4,21 @@
 
 What phase 0 changed:
 
-- An answer counts towards confidence only if it is the student's first to that question and no hint was used. The same question is counted once.
-- Per-objective counts on the Progress page use first answers only. Skill estimates ignore repeats of the same equation.
+- Confidence rises more slowly the more an answer resembles earlier work (table below). At first repeats counted for nothing; the owner then asked for a much smaller rate instead.
+- Per-objective counts on the Progress page use first answers only.
 - `GCSE-PERCENT`, `GCSE-FACTORISE` and `QUAD-RECT-AREA` have corrected version 2s. Version 1 is untouched, so stored questions still open and are marked as before.
 - A question answered recently is not given again, whether or not adaptive practice is on. The privacy policy says so.
 - New tests: `test_independent_answers.py` (SymPy, tests only), `test_published_versions.py` and `test_evidence_eligibility.py`.
 
-The confidence formulas and thresholds did not change. Three different equations of the same kind can still make a skill "secure"; that is phase 5. F-numbers refer to `docs/M6_ARCHITECTURE_AUDIT.md`.
+| Correct answers needed for "secure" | Before | Now |
+|---|---|---|
+| Topic, all questions of one kind | 5 | 13 |
+| Topic, five different kinds | 5 | 5 |
+| Topic, the same question repeated | 5 | Never |
+| Skill shown once per question, one kind | 3 | 7 |
+| Skill, the same equation repeated | 3 | Never |
+
+The rates (a third for similar, a fifth for each repeat, a fifth with a hint) are hand-chosen, not calibrated. The label thresholds did not change, but they now apply to total weight. Phase 5 should compare this with alternatives. F-numbers refer to `docs/M6_ARCHITECTURE_AUDIT.md`.
 
 ## Approach in one paragraph
 

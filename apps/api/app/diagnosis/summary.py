@@ -12,8 +12,8 @@ WORTH_CHECKING_ITEMS = 2  # one isolated slip is never reported
 WORTH_CHECKING_PROBABILITY = 0.5
 
 
-def skill_status(mastery: float, evidence_count: int) -> str:
-    if evidence_count < MIN_EVIDENCE:
+def skill_status(mastery: float, effective_evidence: float) -> str:
+    if effective_evidence < MIN_EVIDENCE - 1e-9:
         return "not_enough_evidence"
     return "secure" if mastery >= SECURE else "developing"
 
@@ -40,5 +40,5 @@ def skill_summary(db: Session, user_id: int, knowledge: Knowledge) -> list[tuple
     for skill in knowledge.skills.values():
         row = states.get(skill.id)
         count = row.evidence_count if row else 0
-        out.append((skill.id, skill.title, skill_status(row.mastery if row else skill.bkt.p0, count), count))
+        out.append((skill.id, skill.title, skill_status(row.mastery if row else skill.bkt.p0, row.effective_evidence if row else 0), count))
     return out

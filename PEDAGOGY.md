@@ -53,8 +53,9 @@ The strongest classroom evidence for mixing in mathematics is a randomised trial
 
 - Start with more structure for new skills: worked examples, separate steps, hints.
 - Remove it as the student succeeds. Help that supports a beginner can hold back someone more experienced [11], and gradually removing worked steps is a studied way to make the change [12].
-- Work done with help must be recorded as helped. It may show progress but must not count as independent success.
-- A solution that has been shown ends that question as evidence. Retrying it is welcome practice and must not raise any estimate.
+- Work done with help must be recorded as helped, and must count for much less than independent success.
+- Repeating a question, or retrying it after seeing the solution, is welcome practice. It may raise an estimate only at a much smaller and shrinking rate, and can never reach "secure" by itself.
+- A new question of a kind the student has already answered counts for less than a new kind. `apps/api/app/diagnosis/exposure.py` holds the rates, which were chosen by hand.
 
 ## 7. Choosing a strategy
 
