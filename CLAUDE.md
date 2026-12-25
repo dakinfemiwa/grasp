@@ -53,6 +53,9 @@ Next.js (app/, components/, lib/api.ts) --Clerk Bearer JWT--> FastAPI /api/v1 (a
 - **Question instances** (`question_instances` + `question_instance_objectives`): each is a pure function of (template id+version, scenario id+version, seed). `engine/generator.py`'s RNG is seeded from `"{id}:v{version}:{seed}"` and ignores the scenario, so scenarios affect sampling only through bounds. `generate()` / `build()` run the generic checks and then `template.checks()`, and raise rather than return an invalid instance. One generic check requires the template's own expected answer to be marked fully correct.
 - **Student evidence** (`student_evidence` + `evidence_objectives`): per-step marking rolls up to a per-objective outcome (`services/practice.py`). `student_progress` exists, but nothing writes to it on purpose. The UI shows evidence counts and explicitly says they are not a mastery estimate. Don't add mastery or prerequisite diagnosis unless asked.
 
+### Pedagogy
+**Read `PEDAGOGY.md` before changing question generation, selection, hints, feedback or anything that estimates what a student knows.** Repeated success on near-identical questions is not evidence of broad mastery, and work done after help or after seeing the solution is not independent success. `docs/M6_ARCHITECTURE_AUDIT.md` lists where the code does not meet this yet.
+
 ### Generation design rule
 Templates sample independent values and **derive** the dependent ones, so a clean solution is guaranteed. For example, pick a width and a difference, then compute the area. Never randomise every value and filter afterwards. Derived params are marked with `json_schema_extra={"derived": True}`.
 
