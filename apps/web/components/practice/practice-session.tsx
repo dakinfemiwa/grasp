@@ -113,7 +113,7 @@ function ChoiceInput({
               className={cn(
                 "flex min-h-10 items-center gap-2.5 rounded-md border px-3 py-2 text-sm pointer-coarse:min-h-11 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
                 chosen ? "border-accent bg-accent-soft font-medium text-accent-strong" : "border-rule-strong bg-surface",
-                locked ? !chosen && "text-muted" : "cursor-pointer hover:border-accent",
+                locked ? !chosen && "text-muted" : "cursor-pointer hover:border-accent hover:bg-accent-soft active:bg-accent-soft",
               )}
             >
               <input

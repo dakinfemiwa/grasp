@@ -10,7 +10,7 @@ function TopicRow({ topic }: { topic: TopicProgress }) {
   return (
     <Link
       href={`/practice/${topic.slug}`}
-      className="group flex items-center gap-x-4 px-4 py-4 transition-colors hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:-outline-offset-2 sm:px-5"
+      className="group flex items-center gap-x-4 px-4 py-4 transition-colors hover:bg-accent-soft focus-visible:bg-accent-soft active:bg-accent-soft focus-visible:-outline-offset-2 sm:px-5"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 lg:flex-row lg:items-center lg:justify-between">
         <span className="min-w-0 max-w-sm">

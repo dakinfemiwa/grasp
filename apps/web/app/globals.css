@@ -65,7 +65,10 @@
     -webkit-font-smoothing: antialiased;
   }
   button:not(:disabled),
-  select:not(:disabled) {
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary,
+  input:is([type="checkbox"], [type="radio"], [type="submit"], [type="button"]):not(:disabled) {
     cursor: pointer;
   }
   :focus-visible {

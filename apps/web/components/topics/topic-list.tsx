@@ -40,10 +40,11 @@ export function TopicList({ topics }: { topics: TopicProgress[] }) {
         <li key={t.slug}>
           <Link
             href={`/practice/${t.slug}`}
+            // The highlight reaches past the text, which stays in line with the rules.
             // Wide enough: status sits opposite the title. Phones: it comes last.
-            className="group grid gap-x-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline"
+            className="group -mx-3 grid gap-x-6 px-3 py-4 transition-colors hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:-outline-offset-2 active:bg-accent-soft sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline"
           >
-            <span className="font-heading text-lg group-hover:text-accent group-hover:underline group-hover:underline-offset-4">
+            <span className="font-heading text-lg">
               {t.title}
             </span>
             <span className="order-last mt-1 text-sm text-muted sm:order-none sm:mt-0">

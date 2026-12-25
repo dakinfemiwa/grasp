@@ -109,6 +109,7 @@ Check 360, 768, 1024 and 1440px. Nothing may scroll sideways.
 
 - WCAG 2.2 AA: 4.5:1 for text, 3:1 for the outline of an editable field and for focus rings.
 - Every action works from the keyboard, with a visible 2px accent focus ring. Rows show the hover colour on focus too.
+- Hover does not exist on touch screens, so rows and buttons show the same colour while pressed (`active:`). Everything clickable has a pointer cursor, set once in `globals.css`.
 - Real labels on every field. Help and errors are tied to it with `aria-describedby`; placeholders never carry instructions.
 - Focus moves to the first invalid field, and to Feedback or Result after marking.
 - One `h1` per page, headings in order, a skip link, and `prefers-reduced-motion` respected.
