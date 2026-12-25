@@ -1,6 +1,8 @@
 # M6.1: Architecture and pedagogical audit
 
-Audited on 25 December 2026 at commit `9a12a0d`. Nothing in the application was changed.
+Audited on 25 December 2026 at commit `9a12a0d`. The findings below describe that commit.
+
+**Since fixed (phase 0):** F1, F2, F4, the `MOD-09` and `ALG-01` parts of F5, the repeated-question part of F10, and F11 for the step templates. **Still open:** the rest, including evaluating a wrong derivative correctly (`CAL-02` in F5).
 
 Findings marked **measured** were reproduced by running the code, not read from documentation. Paths are relative to `apps/api/` unless they start with `apps/web/`. "Skeleton" means a prompt with every number replaced by `#`.
 

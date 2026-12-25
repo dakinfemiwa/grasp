@@ -1,6 +1,16 @@
 # M6 implementation plan
 
-**Status: proposed, awaiting approval.** Only M6.1 (audit) and M6.2 (`PEDAGOGY.md`) are done. Everything below is a proposal. F-numbers refer to `docs/M6_ARCHITECTURE_AUDIT.md`.
+**Status: phase 0 is done. Phases 1 to 6 await approval.** D1, D2 and D5 were approved on 25 December 2026. For D6, the project owner, a maths tutor, will review some content until a teacher is found; until then all content stays `draft`. D3 and D4 follow the recommendations unless the owner objects.
+
+What phase 0 changed:
+
+- An answer counts towards confidence only if it is the student's first to that question and no hint was used. The same question is counted once.
+- Per-objective counts on the Progress page use first answers only. Skill estimates ignore repeats of the same equation.
+- `GCSE-PERCENT`, `GCSE-FACTORISE` and `QUAD-RECT-AREA` have corrected version 2s. Version 1 is untouched, so stored questions still open and are marked as before.
+- A question answered recently is not given again, whether or not adaptive practice is on. The privacy policy says so.
+- New tests: `test_independent_answers.py` (SymPy, tests only), `test_published_versions.py` and `test_evidence_eligibility.py`.
+
+The confidence formulas and thresholds did not change. Three different equations of the same kind can still make a skill "secure"; that is phase 5. F-numbers refer to `docs/M6_ARCHITECTURE_AUDIT.md`.
 
 ## Approach in one paragraph
 

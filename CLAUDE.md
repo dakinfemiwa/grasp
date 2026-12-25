@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Grasp (formerly Flexa) is a student-facing A-level Maths practice platform. The first domain is Edexcel 9MA0 Pure modelling, without calculus: linear, quadratic and trigonometric models. The repo has two parts: a Next.js 16 frontend in `apps/web/` and a FastAPI backend in `apps/api/` (the Python package is still named `app`). `neon.ts` and `.neon` stay at the repo root for the Neon CLI. `docs/` holds the audit, baseline and handover notes. `README.md` is the main reference. `PROGRESS.md` records stage history and decisions. `instructions.md` is the original product brief.
+Grasp (formerly Flexa) is a student-facing A-level Maths practice platform. The first domain is Edexcel 9MA0 Pure modelling, without calculus: linear, quadratic and trigonometric models. It now also covers GCSE topics, calculus, logarithms and sequences (`apps/api/content/topics/topics.yaml`). The repo has two parts: a Next.js 16 frontend in `apps/web/` and a FastAPI backend in `apps/api/` (the Python package is still named `app`). `neon.ts` and `.neon` stay at the repo root for the Neon CLI. `docs/` holds the audit, baseline and handover notes. `README.md` is the main reference. `PROGRESS.md` records stage history and decisions. `instructions.md` is the original product brief.
 
 The Git remote, local folder, Neon project and Clerk app may still use the old name "Flexa". Leave those external names unchanged.
 
@@ -35,7 +35,7 @@ Run these from `apps/api/`:
 .venv\Scripts\python.exe -m app.engine.cli generate QUAD-RECT-AREA --count 20 --show [--scenario SCN-…] [--save]
 ```
 
-There are no frontend tests. Backend tests use in-memory SQLite (`tests/conftest.py` sets `DATABASE_URL=sqlite://` before the app is imported). They also sign Clerk-shaped JWTs with a local RSA key through the `make_token` fixture and override the token verifier, so they need no network, Postgres or Clerk.
+Browser tests are in `apps/web/e2e` (`npm run test:e2e`). Backend tests need `requirements-dev.txt` (SymPy is for tests only: never import it in the app). They use in-memory SQLite (`tests/conftest.py` sets `DATABASE_URL=sqlite://` before the app is imported). They also sign Clerk-shaped JWTs with a local RSA key through the `make_token` fixture and override the token verifier, so they need no network, Postgres or Clerk.
 
 ## Architecture
 
@@ -48,13 +48,13 @@ Next.js (app/, components/, lib/api.ts) --Clerk Bearer JWT--> FastAPI /api/v1 (a
 
 ### Five concepts, kept separate
 - **Learning objectives** (MOD-01..MOD-11, Grasp-internal ids, not Edexcel ids). The source of truth is `apps/api/content/objectives/modelling.yaml`, validated by `app/catalogue/schema.py`: prerequisites must form a DAG, and every problem is reported at once. `python -m app.seed` syncs the YAML into `learning_objectives` and `objective_prerequisites`.
-- **Question templates** are code in `apps/api/app/engine/templates/*.py` and have no DB table. Each is a subclass of `QuestionTemplate[Params, Slots, Response]` (`engine/base.py`), registered with `@register` and imported in `templates/__init__.py`. Each `(id, version)` is immutable once published: to change a published template, bump `version` so stored instances stay reproducible.
+- **Question templates** are code in `apps/api/app/engine/templates/*.py` and have no DB table. Each is a subclass of `QuestionTemplate[Params, Slots, Response]` (`engine/base.py`), registered with `@register` and imported in `templates/__init__.py`. Each `(id, version)` is immutable once published: to change a published template, register a new `version` beside the old one so stored instances stay reproducible (`tests/test_published_versions.py` enforces this). New questions use `latest_templates()`.
 - **Scenarios** are versioned YAML in `apps/api/content/scenarios/` and have no DB table. When loaded, they are cross-validated against the template registry (`engine/scenarios.py`): slots must fit the template's `Slots` model, and `bounds` may only narrow parameter ranges, never on derived params.
 - **Question instances** (`question_instances` + `question_instance_objectives`): each is a pure function of (template id+version, scenario id+version, seed). `engine/generator.py`'s RNG is seeded from `"{id}:v{version}:{seed}"` and ignores the scenario, so scenarios affect sampling only through bounds. `generate()` / `build()` run the generic checks and then `template.checks()`, and raise rather than return an invalid instance. One generic check requires the template's own expected answer to be marked fully correct.
 - **Student evidence** (`student_evidence` + `evidence_objectives`): per-step marking rolls up to a per-objective outcome (`services/practice.py`). `student_progress` exists, but nothing writes to it on purpose. The UI shows evidence counts and explicitly says they are not a mastery estimate. Don't add mastery or prerequisite diagnosis unless asked.
 
 ### Pedagogy
-**Read `PEDAGOGY.md` before changing question generation, selection, hints, feedback or anything that estimates what a student knows.** Repeated success on near-identical questions is not evidence of broad mastery, and work done after help or after seeing the solution is not independent success. `docs/M6_ARCHITECTURE_AUDIT.md` lists where the code does not meet this yet.
+**Read `PEDAGOGY.md` before changing question generation, selection, hints, feedback or anything that estimates what a student knows.** Repeated success on near-identical questions is not evidence of broad mastery, and work done after help or after seeing the solution is not independent success. Only a first, unhinted answer to a distinct question may raise an estimate (`tests/test_evidence_eligibility.py`). `docs/M6_ARCHITECTURE_AUDIT.md` lists where the code does not meet the rest yet; `docs/M6_IMPLEMENTATION_PLAN.md` has the plan and status.
 
 ### Generation design rule
 Templates sample independent values and **derive** the dependent ones, so a clean solution is guaranteed. For example, pick a width and a difference, then compute the area. Never randomise every value and filter afterwards. Derived params are marked with `json_schema_extra={"derived": True}`.

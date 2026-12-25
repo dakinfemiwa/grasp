@@ -16,6 +16,7 @@ A failure here never fails the line. `python -m app.diagnosis.rebuild` replays a
 - Misconceptions: one held / not-held Bayesian update each (`misc-1`). "Not held" covers slips and other
   errors, which simplifies the three-way hypothesis set in the plan. One question counts once.
 - A pattern is shown as "worth checking" only with two different questions and probability >= 0.5.
+- Answering the same question again in a later attempt is kept and moves nothing (`first_time_evidence`).
 - Assisted lines (after a hint; or after a "wrong" message inside a diagnostic question) are kept and move nothing.
 
 ## Choosing the next question (`select.py`, `select-1`)
@@ -67,6 +68,6 @@ offered only in development, never inside a diagnostic question.
 
 ## Known limits
 - Beliefs are recomputed from all of a student's evidence on each line; fine now, not at large volume.
-- The selector considers only the eight authored probes; question seeds differ, structures repeat.
+- The selector considers only the four authored probes; question seeds differ, structures repeat.
 - Detectors recognise single-error lines. An error combined with another step is not attributed.
 - Content lives in validated YAML with a release hash, not in PostgreSQL as brief 4.4 describes (agreed).
