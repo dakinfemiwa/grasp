@@ -144,6 +144,9 @@ scenarios:
       - template: QUAD-ROOTS-CURVE
         version: 1
         slots: {}
+      - template: QUAD-ROOTS-CURVE
+        version: 2
+        slots: {}
 
   - id: SCN-PRACTICE-QUADRATIC-GRAPHS
     version: 1

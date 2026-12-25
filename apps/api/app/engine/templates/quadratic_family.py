@@ -5,6 +5,7 @@ relationships printed in the question. spec_refs cite Edexcel 1MA1 (A11, A18) an
 """
 
 import random
+from dataclasses import replace
 from fractions import Fraction
 from math import gcd
 
@@ -414,3 +415,13 @@ class CurveFromRoots(QuadraticTask):
         fits = [evaluate(curve, x) for x in (r, s, t)] == [0, 0, y]
         # Three points with different x-values fix a quadratic, so a curve that fits is the only one.
         return [] if fits and len({r, s, t}) == 3 and y != 0 and max(curve) == 2 else ["the curve does not fit the given points"]
+
+
+@register
+class CurveFromRootsV2(CurveFromRoots):
+    """v1 was rated 4. It connects two ideas, brackets and then the multiplier, which makes it a 3."""
+
+    version = 2
+
+    def problem(self, p: CurveParams) -> Problem:
+        return replace(super().problem(p), difficulty=3)

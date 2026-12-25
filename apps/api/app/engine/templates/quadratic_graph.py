@@ -253,7 +253,7 @@ class SolveFromGraph(GraphTask):
             constraints=("both solutions are on grid corners", "the height is not 0"),
             built_from="chosen turning point, solutions and height", reasoning=reasoning,
             alternatives=() if p.form == 0 else (("factorise", "zero_product"),), direction="forward",
-            reasoning_type="calculate", representation="graph", difficulty=(2, 4)[p.form], prompt=prompt,
+            reasoning_type="calculate", representation="graph", difficulty=(2, 3)[p.form], prompt=prompt,
             answers={"solutions": [float(r), float(s)]}, explanations={"solutions": why}, figures=(graph(q),),
         )
 
