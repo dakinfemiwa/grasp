@@ -204,8 +204,8 @@ def test_evidence_summary_counts_per_objective_and_is_per_user(
     summary = client.get("/api/v1/practice/evidence/summary", headers=headers).json()
     by_id = {o["id"]: o for o in summary["objectives"]}
     assert summary["total_attempts"] == 2
-    assert by_id["MOD-09"] == {**by_id["MOD-09"], "correct": 1, "incorrect": 1, "last_outcome": "correct"}
-    assert by_id["MOD-05"]["correct"] == 2
+    assert by_id["MOD-09"] == {**by_id["MOD-09"], "correct": 0, "incorrect": 1, "last_outcome": "incorrect"}
+    assert by_id["MOD-05"]["correct"] == 1  # the retry came after the solution was shown
     assert by_id["MOD-11"]["correct"] == by_id["MOD-11"]["incorrect"] == 0  # not assessed
     assert [r["attempt_number"] for r in summary["recent"]] == [2, 1]
     assert summary["recent"][0]["template_title"] == "Rectangle dimensions from area"

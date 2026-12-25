@@ -65,6 +65,22 @@ def get_or_create_instance(db: Session, q: GeneratedQuestion) -> QuestionInstanc
     return instance
 
 
+RECENT_QUESTIONS = 50
+
+
+def recent_parameters(db: Session, user: User, template_id: str) -> list[dict[str, Any]]:
+    """The questions of this kind the student answered lately, only so that they are not given the same one again."""
+    return list(
+        db.scalars(
+            select(QuestionInstance.parameters)
+            .join(Evidence, Evidence.instance_id == QuestionInstance.id)
+            .where(Evidence.user_id == user.id, QuestionInstance.template_id == template_id)
+            .order_by(Evidence.id.desc())
+            .limit(RECENT_QUESTIONS)
+        )
+    )
+
+
 def overall_outcome(steps: list[MarkedStep]) -> EvidenceOutcome:
     correct = sum(s.outcome is StepOutcome.CORRECT for s in steps)
     if correct == len(steps):
@@ -130,6 +146,8 @@ def evidence_summary(db: Session, user: User, recent_limit: int = 5) -> dict[str
 
     Deliberately transparent: raw counts and the last outcome, no mastery estimate and no
     prerequisite diagnosis (a single wrong answer says little on its own).
+
+    Objectives count first answers only: the solution is shown after the first one.
     """
     objectives = list(db.scalars(select(LearningObjective).order_by(LearningObjective.code)))
     counts: dict[tuple[int, StepOutcome], int] = {
@@ -137,7 +155,7 @@ def evidence_summary(db: Session, user: User, recent_limit: int = 5) -> dict[str
         for objective_id, outcome, n in db.execute(
             select(EvidenceObjective.objective_id, EvidenceObjective.outcome, func.count())
             .join(Evidence, Evidence.id == EvidenceObjective.evidence_id)
-            .where(Evidence.user_id == user.id)
+            .where(Evidence.user_id == user.id, Evidence.attempt_number == 1)
             .group_by(EvidenceObjective.objective_id, EvidenceObjective.outcome)
         )
     }
@@ -145,7 +163,7 @@ def evidence_summary(db: Session, user: User, recent_limit: int = 5) -> dict[str
     for objective_id, outcome, created_at in db.execute(
         select(EvidenceObjective.objective_id, EvidenceObjective.outcome, Evidence.created_at)
         .join(Evidence, Evidence.id == EvidenceObjective.evidence_id)
-        .where(Evidence.user_id == user.id)
+        .where(Evidence.user_id == user.id, Evidence.attempt_number == 1)
         .order_by(Evidence.created_at.desc(), Evidence.id.desc())
     ):
         last.setdefault(objective_id, (outcome, created_at))

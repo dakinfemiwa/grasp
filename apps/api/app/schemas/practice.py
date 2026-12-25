@@ -125,7 +125,7 @@ class RecentAttemptOut(BaseModel):
 
 
 class EvidenceSummaryOut(BaseModel):
-    note: str = "Counts of recorded evidence per objective. This is not an estimate of mastery."
+    note: str = "Counts from your first answer to each question. This is not an estimate of mastery."
     total_attempts: int
     objectives: list[ObjectiveEvidenceOut]
     recent: list[RecentAttemptOut]

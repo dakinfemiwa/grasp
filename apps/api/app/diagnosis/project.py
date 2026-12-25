@@ -1,7 +1,7 @@
 """Belief states are a pure function of the stored evidence and the current content.
 
 Recomputed from scratch for one student each time, so incremental and rebuilt states cannot differ.
-Assisted work is kept but does not move any estimate. Evidence about an older revision of a skill or
+Assisted work, and answering the same question again, is kept but does not move any estimate. Evidence about an older revision of a skill or
 misconception is not pooled with the current one.
 """
 
@@ -12,7 +12,14 @@ from sqlalchemy.orm import Session
 
 from app.diagnosis import bkt, misconceptions
 from app.knowledge.schema import Knowledge
-from app.models import MisconceptionEvidence, SkillEvidence, StudentMisconceptionState, StudentSkillState
+from app.models import (
+    LearningEvent,
+    MisconceptionEvidence,
+    SkillEvidence,
+    StudentMisconceptionState,
+    StudentSkillState,
+    WorkingsAttempt,
+)
 
 _PRIORITY = {"matches": 2, "other_wrong": 1, "correct": 0}
 
@@ -66,9 +73,22 @@ def misconception_beliefs(rows: list[MisconceptionEvidence], knowledge: Knowledg
     return {k: MisconceptionBelief(*v) for k, v in state.items()}
 
 
+def first_time_evidence(db: Session, user_id: int) -> list[SkillEvidence]:
+    """Skill evidence without repeats: a question answered again in a later attempt adds nothing new."""
+    rows = db.execute(
+        select(SkillEvidence, LearningEvent.attempt_id, WorkingsAttempt.family_id, WorkingsAttempt.start_equation)
+        .join(LearningEvent, LearningEvent.id == SkillEvidence.event_id)
+        .join(WorkingsAttempt, WorkingsAttempt.id == LearningEvent.attempt_id)
+        .where(SkillEvidence.user_id == user_id)
+        .order_by(SkillEvidence.id)
+    )
+    first: dict[tuple[str, str], int | None] = {}
+    return [row for row, attempt, family, question in rows if first.setdefault((family, question), attempt) == attempt]
+
+
 def project(db: Session, user_id: int, knowledge: Knowledge) -> None:
     """Replace this student's state rows. Does not commit."""
-    skills = skill_beliefs(list(db.scalars(select(SkillEvidence).where(SkillEvidence.user_id == user_id))), knowledge)
+    skills = skill_beliefs(first_time_evidence(db, user_id), knowledge)
     beliefs = misconception_beliefs(
         list(db.scalars(select(MisconceptionEvidence).where(MisconceptionEvidence.user_id == user_id))), knowledge
     )

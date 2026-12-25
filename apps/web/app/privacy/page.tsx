@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         [
           "Why we use it",
           <ul key="c">
-            <li>To give you questions, mark them and show your history. We need this to provide the service you asked for.</li>
+            <li>To give you questions, avoid repeating ones you have just done, mark them and show your history. We need this to provide the service you asked for.</li>
             <li>To keep the service secure and to fix and improve it. This is our legitimate interest.</li>
             <li>To estimate your skills, only if you turn that on. You can turn it off at any time, which deletes the estimates.</li>
           </ul>,

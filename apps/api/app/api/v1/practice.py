@@ -9,8 +9,9 @@ from app.core.auth import get_current_user
 from app.core.ratelimit import limited
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
-from app.engine import UnknownTemplate, all_templates, generate, get_template
+from app.engine import UnknownTemplate, generate, get_template
 from app.engine.base import AnyTemplate
+from app.engine.registry import latest_templates
 from app.engine.scenarios import UnknownScenario, compatible_scenarios, get_scenario, pick_scenario, slots_for
 from app.models import QuestionInstance, User
 from app.models.enums import ReviewStatus
@@ -32,11 +33,20 @@ from app.schemas.practice import (
     TemplateOut,
     WorkedStepOut,
 )
-from app.services.practice import evidence_summary, get_or_create_instance, objective_outcomes, record_attempt
+from app.services.practice import (
+    evidence_summary,
+    get_or_create_instance,
+    objective_outcomes,
+    recent_parameters,
+    record_attempt,
+)
 
 router = APIRouter(tags=["practice"])
 
 _practice_user = limited("practice.write", lambda s: s.rate_limit_practice_per_minute, 60)
+
+# Seeds to try before accepting a question the student has answered recently.
+FRESH_TRIES = 20
 
 
 def servable(content: AnyTemplate | Scenario, settings: Settings) -> bool:
@@ -101,7 +111,7 @@ def load_instance(db: Session, instance_id: int) -> tuple[QuestionInstance, AnyT
 def list_templates(
     settings: Settings = Depends(get_settings), _user: User = Depends(get_current_user)
 ) -> list[TemplateOut]:
-    return [template_out(t, settings) for t in all_templates() if servable(t, settings)]
+    return [template_out(t, settings) for t in latest_templates() if servable(t, settings)]
 
 
 @router.post("/practice/instances", response_model=InstanceOut, status_code=status.HTTP_201_CREATED)
@@ -109,27 +119,31 @@ def create_instance(
     body: CreateInstanceIn,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
-    _user: User = Depends(_practice_user),
+    user: User = Depends(_practice_user),
 ) -> InstanceOut:
-    templates = [t for t in all_templates() if servable(t, settings) and servable_scenarios(t, settings)]
+    templates = [t for t in latest_templates() if servable(t, settings) and servable_scenarios(t, settings)]
     if body.template_id is not None:
         templates = [t for t in templates if t.id == body.template_id]
     if not templates:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No question template is available.")
     if body.template_id is None:  # consecutive questions use different models
         templates = [t for t in templates if t.id != body.avoid_template_id] or templates
-    # Latest version of the requested template, or a random template.
-    template = max(templates, key=lambda t: t.version) if body.template_id else secrets.choice(templates)
+    template = secrets.choice(templates)
 
     scenarios = servable_scenarios(template, settings)
     if body.scenario_id is not None:
         scenarios = [s for s in scenarios if s.id == body.scenario_id]
         if not scenarios:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "That scenario is not available for this template.")
-    seed = body.seed if body.seed is not None else secrets.randbelow(MAX_SEED + 1)
-    scenario = pick_scenario(template, seed, scenarios)
+    seen = recent_parameters(db, user, template.id) if body.seed is None else []
+    for _ in range(FRESH_TRIES):
+        seed = body.seed if body.seed is not None else secrets.randbelow(MAX_SEED + 1)
+        scenario = pick_scenario(template, seed, scenarios)
+        question = generate(template, seed, scenario)
+        if question.parameters not in seen:
+            break
 
-    instance = get_or_create_instance(db, generate(template, seed, scenario))
+    instance = get_or_create_instance(db, question)
     return instance_out(instance, template, scenario)
 
 

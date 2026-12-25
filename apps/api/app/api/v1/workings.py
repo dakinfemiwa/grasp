@@ -49,6 +49,9 @@ _step_user = limited("workings.steps", lambda s: s.rate_limit_steps_per_minute, 
 _finish_user = limited("workings.finish", lambda s: s.rate_limit_finish_per_minute, 60)
 
 
+RECENT_QUESTIONS, FRESH_TRIES = 50, 20
+
+
 def get_verifier() -> Verifier:
     """Dependency so tests (and later the Lean service) can substitute the verifier."""
     return ExactVerifier()
@@ -195,9 +198,19 @@ def attempt_out(db: Session, attempt: WorkingsAttempt) -> AttemptOut:
 def create_attempt(
     body: CreateAttemptIn, db: Session = Depends(get_db), user: User = Depends(_new_attempt_user)
 ) -> AttemptOut:
-    seed = body.seed if body.seed is not None else secrets.randbelow(MAX_SEED + 1)
+    family_id = body.family_id or FAMILY_ID
+    # Only so that the same question is not given again; nothing is inferred from it.
+    seen = [] if body.seed is not None else db.scalars(
+        select(WorkingsAttempt.start_equation)
+        .where(WorkingsAttempt.user_id == user.id, WorkingsAttempt.family_id == family_id)
+        .order_by(WorkingsAttempt.id.desc())
+        .limit(RECENT_QUESTIONS)
+    ).all()
     try:
-        question = generate(seed, body.family_id or FAMILY_ID)
+        for _ in range(FRESH_TRIES):
+            question = generate(body.seed if body.seed is not None else secrets.randbelow(MAX_SEED + 1), family_id)
+            if question.start_equation not in seen:
+                break
     except KeyError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown question family.") from None
     attempt = WorkingsAttempt(
