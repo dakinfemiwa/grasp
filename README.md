@@ -85,7 +85,7 @@ Enable the commit-time secret check once per clone: `git config core.hooksPath .
 ```powershell
 cd apps\web; npm install; cd ..\..
 python -m venv apps\api\.venv
-apps\api\.venv\Scripts\python.exe -m pip install -r apps\api\requirements.txt
+apps\api\.venv\Scripts\python.exe -m pip install -r apps\api\requirements-dev.txt  # app plus test tools
 ```
 
 Configure `apps/api/.env` (or the repo-root `.env` written by `neon env pull`) and `apps/web/.env.local`; see `apps/web/.env.example` and `apps/api/.env.example` (`DATABASE_URL`, optional `DATABASE_URL_UNPOOLED`, `FRONTEND_URL`, `CLERK_ISSUER`; `NEXT_PUBLIC_API_URL`, Clerk keys). The web app defaults to the same-origin `/api-proxy` route, which avoids browser access to the backend's `localhost` address. It forwards to `API_PROXY_TARGET` (default `http://127.0.0.1:8000`), which is fixed when the app is built, so rebuild after changing it. Then, from `apps/api/`:
