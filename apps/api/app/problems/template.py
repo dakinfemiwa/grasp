@@ -2,12 +2,20 @@
 
 import random
 from abc import abstractmethod
+from functools import lru_cache
 from typing import Any
 
 from app.engine.base import Bounds, ValidationCategory, ValidationCheck
 from app.engine.steps import NoSlots, StepTemplate
+from app.mathematics.graph import Graph
 from app.problems.fingerprint import describe
 from app.problems.spec import Problem
+
+
+@lru_cache(maxsize=64)
+def described(template: "ProblemTemplate", p: Any) -> Problem:
+    """The engine asks for the prompt, answers, checks and so on separately; build the problem once for all of them."""
+    return template.problem(p)
 
 
 class ProblemTemplate(StepTemplate):
@@ -24,20 +32,23 @@ class ProblemTemplate(StepTemplate):
     def sample(self, rng: random.Random, bounds: Bounds) -> Any: ...
 
     def render_prompt(self, p: Any, s: NoSlots) -> str:
-        return self.problem(p).prompt
+        return described(self, p).prompt
+
+    def figures(self, p: Any, s: NoSlots) -> tuple[Graph, ...]:
+        return described(self, p).figures
 
     def answers(self, p: Any) -> dict[str, Any]:
-        return self.problem(p).answers
+        return described(self, p).answers
 
     def explain(self, p: Any) -> dict[str, str]:
-        return self.problem(p).explanations
+        return described(self, p).explanations
 
     def difficulty(self, p: Any) -> int:
-        return self.problem(p).difficulty
+        return described(self, p).difficulty
 
     def metadata(self, p: Any, s: NoSlots) -> dict[str, Any]:
-        return describe(self.problem(p))
+        return describe(described(self, p))
 
     def checks(self, p: Any, s: NoSlots, prompt: str) -> list[ValidationCheck]:
-        wrong = self.verify(p, self.problem(p))
+        wrong = self.verify(p, described(self, p))
         return [ValidationCheck("independently_verified", ValidationCategory.MATHEMATICAL, not wrong, "; ".join(wrong))]

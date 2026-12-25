@@ -1,4 +1,5 @@
 import secrets
+from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.exceptions import RequestValidationError
@@ -23,6 +24,7 @@ from app.schemas.practice import (
     AttemptOut,
     CreateInstanceIn,
     EvidenceSummaryOut,
+    GraphOut,
     HintOut,
     InstanceOut,
     MarkedStepOut,
@@ -80,17 +82,20 @@ def template_out(t: AnyTemplate, settings: Settings) -> TemplateOut:
 
 
 def instance_out(instance: QuestionInstance, template: AnyTemplate, scenario: Scenario) -> InstanceOut:
+    slots = slots_for(template, scenario)
+    params = template.params_model.model_validate(instance.parameters)
     return InstanceOut(
         id=instance.id,
         template_id=instance.template_id,
         template_version=instance.template_version,
         scenario=scenario_out(scenario),
         prompt=instance.prompt,
+        figures=[GraphOut(**asdict(g)) for g in template.figures(params, slots)],
         difficulty=instance.difficulty,
         objectives=[ObjectiveTag(id=o.objective.code, is_primary=o.is_primary) for o in instance.objectives],
         response_fields=[
             ResponseFieldOut(name=f.name, label=f.label, kind=f.kind, help=f.help, options=list(f.options), unit=f.unit)
-            for f in template.fields(slots_for(template, scenario))
+            for f in template.fields(slots)
         ],
         hints=[HintOut(id=h.id, objective=h.objective, text=h.text) for h in template.hints],
     )

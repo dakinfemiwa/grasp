@@ -46,7 +46,9 @@ def shape(e: Expr | Equation) -> str:
         return "+".join(sorted(shape(t) for t in _flat(e, Add)))
     if isinstance(e, Mul):  # a numerical multiplier is only a number: 3x and x have the same shape
         factors = sorted(s for s in (shape(f) for f in _flat(e, Mul)) if s != "#")
-        return "*".join(f"({s})" if "+" in s else s for s in factors) or "#"
+        if len(factors) < 2:
+            return factors[0] if factors else "#"
+        return "*".join(f"({s})" if "+" in s else s for s in factors)
     if isinstance(e, Div):
         top, bottom = shape(e.left), shape(e.right)
         return top if bottom == "#" else f"({top})/({bottom})"

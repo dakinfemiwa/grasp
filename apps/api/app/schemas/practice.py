@@ -59,6 +59,16 @@ class HintOut(BaseModel):
     text: str
 
 
+class GraphOut(BaseModel):
+    """A curve to draw, and the same whole-number points as a table for anyone who cannot use the picture."""
+
+    label: str
+    x_range: tuple[int, int]
+    y_range: tuple[int, int]
+    curve: list[tuple[float, float]]
+    table: list[tuple[int, int]]
+
+
 class InstanceOut(BaseModel):
     """What a student sees before answering: no expected answer or worked solution."""
 
@@ -67,6 +77,7 @@ class InstanceOut(BaseModel):
     template_version: int
     scenario: ScenarioOut
     prompt: str
+    figures: list[GraphOut] = []
     difficulty: int
     objectives: list[ObjectiveTag]
     response_fields: list[ResponseFieldOut]

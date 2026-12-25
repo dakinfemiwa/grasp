@@ -139,6 +139,7 @@ def _assemble(
         difficulty=template.difficulty(params),
         validation=checks,
         metadata=template.metadata(params, slots),
+        figures=template.figures(params, slots),
     )
 
 

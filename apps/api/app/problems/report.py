@@ -30,8 +30,8 @@ def measure(template: AnyTemplate, count: int) -> dict[str, Any]:
     return {
         "id": template.id,
         "failed": failed,
-        "distinct": len({q.prompt for q in questions}),
-        "exact_duplicates": 1 - len({q.prompt for q in questions}) / max(1, len(questions)),
+        "distinct": len({(q.prompt, q.figures) for q in questions}),
+        "exact_duplicates": 1 - len({(q.prompt, q.figures) for q in questions}) / max(1, len(questions)),
         "structures": Counter(m["fingerprint"] for m in described),
         "forms": Counter(f"{m['task']}/{m['form']}" for m in described),
         "reasoning": {m["reasoning_key"] for m in described},

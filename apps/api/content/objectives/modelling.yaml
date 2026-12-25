@@ -11,7 +11,7 @@
 # Prerequisites are sparse and form a DAG: list one only when the later skill cannot be
 # evidenced without the earlier one. Bump catalogue_version when ids or meanings change.
 
-catalogue_version: 4
+catalogue_version: 5
 domain_area: "Pure: Mathematical modelling"
 
 objectives:
@@ -272,6 +272,42 @@ objectives:
     domains: [algebra]
     evidence_types: [equation]
     spec_refs: ["A11"]
+    domain_area: "Algebra"
+
+  - id: ALG-08
+    title: Read a quadratic graph
+    description: Read the crossings and the turning point of a quadratic curve from its graph.
+    success_criteria:
+      - Reads where the curve crosses the x-axis.
+      - Reads both coordinates of the turning point.
+    prerequisites: []
+    domains: [algebra]
+    evidence_types: [numeric_answer]
+    spec_refs: ["A11"]
+    domain_area: "Algebra"
+
+  - id: ALG-09
+    title: Solve an equation using a graph
+    description: Turn an equation into a height on a known curve and read off its solutions.
+    success_criteria:
+      - Rearranges the equation, if needed, so that one side is the curve.
+      - Reads every point of the curve at that height.
+    prerequisites: []
+    domains: [algebra]
+    evidence_types: [numeric_answer]
+    spec_refs: ["A11", "A18"]
+    domain_area: "Algebra"
+
+  - id: ALG-10
+    title: Match a quadratic equation to its graph
+    description: Use the form of an equation to decide which curve it describes.
+    success_criteria:
+      - Uses the sign of the squared term to decide which way up the curve is.
+      - Finds crossings or a turning point from the equation, with the right signs.
+    prerequisites: [ALG-08]
+    domains: [algebra]
+    evidence_types: [selection]
+    spec_refs: ["A11", "A12"]
     domain_area: "Algebra"
 
   - id: GEO-01

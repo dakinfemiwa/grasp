@@ -10,11 +10,12 @@ Four things are kept apart on purpose:
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from app.mathematics.graph import Graph
 from app.mathematics.syntax import Equation
 
 Direction = Literal["forward", "backward"]
-ReasoningType = Literal["calculate", "construct", "find_unknown", "find_error"]
-Representation = Literal["equation", "roots", "graph_features", "worked_solution"]
+ReasoningType = Literal["calculate", "construct", "find_unknown", "find_error", "match"]
+Representation = Literal["equation", "roots", "graph_features", "worked_solution", "graph"]
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,7 @@ class Problem:
     alternatives: tuple[tuple[str, ...], ...] = ()  # operation names of other valid routes
     context: str = "abstract"
     scaffolding: int = 0  # 0: no method suggested; 1: split into parts; 2: method named
+    figures: tuple[Graph, ...] = ()  # drawn with the question; `verify` must read them, not trust them
 
     def __post_init__(self) -> None:
         if not self.reasoning:

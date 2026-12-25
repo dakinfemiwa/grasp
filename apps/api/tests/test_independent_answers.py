@@ -101,7 +101,8 @@ def test_answers_agree_with_the_printed_question(template):
     check = READERS[template.id]  # a new step template needs a reader here
     for seed in SEEDS:
         question = generate(template, seed)
-        assert check(question.prompt, question.expected_answer), (seed, question.prompt, question.expected_answer)
+        seen = (question.figures,) if question.figures else ()  # a diagram is part of what the student is given
+        assert check(question.prompt, question.expected_answer, *seen), (seed, question.prompt, question.expected_answer)
 
 
 # --- the quadratic family: solved again from the printed words ------------------------------------------------------
@@ -164,4 +165,59 @@ def curve_task(prompt, a):
 READERS |= {
     "QUAD-ROOTS-SOLVE": solve_task, "QUAD-ROOTS-BUILD": build_task, "QUAD-ROOTS-COEFFICIENT": coefficient_task,
     "QUAD-ROOTS-MISTAKE": mistake_task, "QUAD-ROOTS-CURVE": curve_task,
+}
+
+
+# --- quadratic graphs: solved again from the plotted points and the printed words ---------------------------------------
+
+
+def plotted(graph) -> sp.Expr:
+    """The curve through every point of the table, which must also be the curve that is drawn."""
+    curve = sp.interpolate(list(graph.table), x)
+    assert sp.degree(curve, x) == 2
+    assert all(curve.subs(x, sp.Rational(u)) == sp.Rational(v) for u, v in graph.curve[::9])
+    return curve
+
+
+def read_graph(prompt, a, graphs):
+    (graph,) = graphs
+    curve = plotted(graph)
+    (turn,) = sp.solve(sp.diff(curve, x), x)
+    points = {(int(a["turning_x"]), int(a["turning_y"])), *((int(r), 0) for r in a["crossings"])}
+    return (
+        roots_of(curve) == sorted(map(exact, a["crossings"]))
+        and (turn, curve.subs(x, turn)) == (exact(a["turning_x"]), exact(a["turning_y"]))
+        and points <= set(graph.table)  # so the table alone is enough
+    )
+
+
+def solve_from_graph(prompt, a, graphs):
+    (graph,) = graphs
+    curve = plotted(graph)
+    if height := re.search(r"solve f\(x\) = (-?\d+)\.", prompt):
+        level = int(height[1])
+        target = curve - level
+    else:
+        shown, left = re.fullmatch(r"The graph shows y = (.+)\. Use the graph to solve (.+) = 0\.", prompt).groups()
+        assert same(read(shown), curve)
+        target = read(left)
+        level = sp.expand(curve - target)
+        assert level.is_number and level != 0
+    return roots_of(target) == sorted(map(exact, a["solutions"])) and {(int(s), int(level)) for s in a["solutions"]} <= set(graph.table)
+
+
+def match_graph(prompt, a, graphs):
+    wanted = read(re.fullmatch(r"Which graph shows y = (.+)\?", prompt)[1])
+    assert len(graphs) == 4
+    return [g.label for g in graphs if same(plotted(g), wanted)] == [a["graph"]]
+
+
+def graph_equation(prompt, a, graphs):
+    (graph,) = graphs
+    return same(plotted(graph), read(a["curve"])) and len(graph.table) >= 3
+
+
+READERS |= {
+    "QUAD-GRAPH-READ": read_graph, "QUAD-GRAPH-SOLVE": solve_from_graph, "QUAD-GRAPH-MATCH": match_graph,
+    "QUAD-GRAPH-EQUATION": graph_equation,
 }

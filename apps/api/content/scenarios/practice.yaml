@@ -144,3 +144,26 @@ scenarios:
       - template: QUAD-ROOTS-CURVE
         version: 1
         slots: {}
+
+  - id: SCN-PRACTICE-QUADRATIC-GRAPHS
+    version: 1
+    title: Quadratic graphs
+    description: Abstract questions about a quadratic curve drawn on a grid.
+    entities: [graph]
+    relationships: [shown on the graph]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: QUAD-GRAPH-READ
+        version: 1
+        slots: {}
+      - template: QUAD-GRAPH-SOLVE
+        version: 1
+        slots: {}
+      - template: QUAD-GRAPH-MATCH
+        version: 1
+        slots: {}
+      - template: QUAD-GRAPH-EQUATION
+        version: 1
+        slots: {}

@@ -15,6 +15,7 @@ from typing import Any, ClassVar
 from pydantic import BaseModel
 
 from app.catalogue import Domain
+from app.mathematics.graph import Graph
 from app.models.enums import ReviewStatus, StepOutcome
 
 
@@ -133,6 +134,7 @@ class GeneratedQuestion:
     difficulty: int
     validation: list[ValidationCheck] = field(default_factory=list)
     metadata: dict[str, Any] | None = None  # structure of the problem (app.problems); None for older templates
+    figures: tuple[Graph, ...] = ()
 
 
 class QuestionTemplate[P: BaseModel, S: BaseModel, R: BaseModel](ABC):
@@ -190,6 +192,10 @@ class QuestionTemplate[P: BaseModel, S: BaseModel, R: BaseModel](ABC):
 
     @abstractmethod
     def render_prompt(self, params: P, slots: S) -> str: ...
+
+    def figures(self, params: P, slots: S) -> tuple[Graph, ...]:
+        """Diagrams shown with the question. Rebuilt from the stored parameters, so they are never stored."""
+        return ()
 
     @abstractmethod
     def expected_answer(self, params: P, slots: S) -> R:

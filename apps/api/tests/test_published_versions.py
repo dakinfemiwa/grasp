@@ -13,6 +13,10 @@ import pytest
 from app.engine import all_templates, generate, get_template
 
 PUBLISHED = {
+    ("QUAD-GRAPH-EQUATION", 1): "e550d5f2f8d62f9c",
+    ("QUAD-GRAPH-MATCH", 1): "6470a51a7b20d526",
+    ("QUAD-GRAPH-READ", 1): "c492b9fdd903ba3b",
+    ("QUAD-GRAPH-SOLVE", 1): "ab3f9d4091e4022d",
     ("QUAD-ROOTS-BUILD", 1): "08764b6cfe647305",
     ("QUAD-ROOTS-COEFFICIENT", 1): "b053b6227bc0b1dc",
     ("QUAD-ROOTS-CURVE", 1): "a66308553c075402",
@@ -41,6 +45,8 @@ def fingerprint(template) -> str:
         question = asdict(generate(template, seed))
         question.pop("validation")
         question.pop("metadata")  # describes the question; not part of it
+        if not question["figures"]:  # these values were recorded before questions could have diagrams
+            question.pop("figures")
         digest.update(json.dumps(question, sort_keys=True, default=str).encode())
     return digest.hexdigest()[:16]
 
