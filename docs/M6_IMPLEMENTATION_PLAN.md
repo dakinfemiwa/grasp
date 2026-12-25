@@ -1,6 +1,6 @@
 # M6 implementation plan
 
-**Status: phases 0, 1 and 2 are done. Phases 3 to 6 await the go/no-go decision below.** `M6_GENERATION_ARCHITECTURE.md` describes what was built and what it cost. D1, D2 and D5 were approved on 25 December 2026. For D6, the project owner, a maths tutor, will review some content until a teacher is found; until then all content stays `draft`. D3 and D4 follow the recommendations unless the owner objects.
+**Status: phases 0, 1 and 2 are done and the owner gave the go for phase 3 on 25 December 2026. In phase 3, the quadratic graph family and the graph and table display are built; gradients, stationary points, optimisation and composition rules remain.** `M6_GENERATION_ARCHITECTURE.md` describes what was built and what it cost. D1, D2 and D5 were approved on 25 December 2026. For D6, the project owner, a maths tutor, will review some content until a teacher is found; until then all content stays `draft`. D3 and D4 follow the recommendations unless the owner objects.
 
 What phase 0 changed:
 

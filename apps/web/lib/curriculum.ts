@@ -14,6 +14,7 @@ const DOMAINS: { title: string; topics: string[] }[] = [
       "linear-equations",
       "factorising-quadratics",
       "quadratic-equations",
+      "quadratic-graphs",
       "simultaneous-equations",
     ],
   },

@@ -37,6 +37,7 @@ const INSTANCE = {
   id: 1, template_id: "AL-DIFFERENTIATE", template_version: 1, difficulty: 1,
   scenario: { id: "S", version: 1, title: "Differentiation", presentation: "text", review_status: "draft" },
   prompt: "A curve has equation y = x³ + 4x² + 4x. Find dy/dx and the gradient of the curve where x = 3.",
+  figures: [],
   objectives: [{ id: "CAL-01", is_primary: true }, { id: "CAL-02", is_primary: false }],
   response_fields: [field("derivative", "dy/dx", "expression", "e.g. 6x^2 - 4x + 1"), field("gradient", "Gradient at the given point", "number", "")],
   hints: [{ id: "h", objective: "CAL-01", text: "Multiply by the power, then take one off the power." }],

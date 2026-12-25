@@ -37,7 +37,7 @@ test("every topic on the menu opens and gives a question", async ({ page }) => {
   const links = page.locator('main a[href^="/practice/"]');
   await expect(links.first()).toBeVisible({ timeout: 45_000 });
   const hrefs = [...new Set(await links.evaluateAll((all) => all.map((a) => a.getAttribute("href")!)))];
-  expect(hrefs).toHaveLength(14);
+  expect(hrefs).toHaveLength(15);
   for (const href of hrefs) {
     await page.goto("/practice");
     await page.locator(`main a[href="${href}"]`).first().click();
@@ -93,4 +93,13 @@ test("a topic with several question types moves between them", async ({ page }) 
   }
   expect(mistakeSeen).toBe(true);
   expect(kinds.size).toBeGreaterThanOrEqual(3);
+});
+
+test("graph questions show a graph and the same points as a table", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/practice/quadratic-graphs");
+  await page.getByRole("button", { name: "Start a question" }).click();
+  await expect(page.getByRole("img", { name: /a curve on x and y axes/ }).first()).toBeVisible();
+  await page.getByText(/as a table$/).first().click();
+  expect(await page.getByRole("table").first().getByRole("row").count()).toBeGreaterThan(3);
 });

@@ -91,6 +91,7 @@ Patterns:
 | Loading | `Loading`, with words that say what is loading |
 | Practised topics | `TopicList` (ruled rows) |
 | Every topic | `TopicCatalogue` |
+| Graph | `QuestionGraphs` (`components/maths/graph.tsx`): `ink` curve, `muted` axes, `rule-strong` grid, numbers outside the grid so they never cover the curve, always with its table |
 | Question, hint | `QuestionText`, `HintNote` |
 
 - One primary button per decision. "Next question" is outlined until the current question has been marked, so it does not compete with "Check my answer".

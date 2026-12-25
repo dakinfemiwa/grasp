@@ -122,12 +122,22 @@ export type ResponseField = {
   unit: string | null;
 };
 
+/** A curve to draw. `table` holds its whole-number points, for anyone who cannot use the picture. */
+export type Graph = {
+  label: string;
+  x_range: [number, number];
+  y_range: [number, number];
+  curve: [number, number][];
+  table: [number, number][];
+};
+
 export type QuestionInstance = {
   id: number;
   template_id: string;
   template_version: number;
   scenario: ScenarioSummary;
   prompt: string;
+  figures: Graph[];
   difficulty: number;
   objectives: { id: string; is_primary: boolean }[];
   response_fields: ResponseField[];

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { QuestionGraphs } from "@/components/maths/graph";
 import { Expression, MathText } from "@/components/maths/notation";
 import { SymbolBar } from "@/components/maths/symbol-bar";
 import { HintNote, QuestionText } from "@/components/practice/question";
@@ -327,6 +328,8 @@ export function PracticeSession({ topic }: { topic: string }) {
           ))}
         </div>
         <QuestionText>{instance.prompt}</QuestionText>
+        {/* Keyed so that an open table does not stay open for the next question. */}
+        <QuestionGraphs key={instance.id} graphs={instance.figures} />
 
         {!result && active && (
           <div className="sticky top-0 z-10 -mx-1 mt-4 hidden bg-paper px-1 py-2 pointer-coarse:block">

@@ -1,6 +1,6 @@
 # M6 generation architecture
 
-What is built as of phase 2 (25 December 2026). Planned work is only in the last section. `PEDAGOGY.md` sets the principles and `M6_IMPLEMENTATION_PLAN.md` the phases.
+What is built so far: phases 1 and 2, and the first part of phase 3 (25 December 2026). Planned work is only in the last section. `PEDAGOGY.md` sets the principles and `M6_IMPLEMENTATION_PLAN.md` the phases.
 
 ## Flow
 
@@ -17,7 +17,8 @@ parameters ──problem()──> Problem ──describe()──> metadata + fin
 | Fingerprint, metadata, similarity | `app/problems/fingerprint.py` |
 | Adapter to the template engine | `app/problems/template.py` |
 | Diversity report | `python -m app.problems.report` |
-| First family | `app/engine/templates/quadratic_family.py` |
+| Families | `app/engine/templates/quadratic_family.py`, `quadratic_graph.py` |
+| Graphs as data | `app/mathematics/graph.py`, drawn by `components/maths/graph.tsx` |
 | Exact polynomials and calculus | `app/mathematics/poly.py` |
 
 Older templates did not change. They have no metadata, and count as one structure each.
@@ -79,6 +80,27 @@ Each task has only about 550 to 1,500 distinct questions in 2,000 seeds. The var
 
 The family is 416 lines for five tasks, or about 80 lines a task including shared helpers. The older `StepTemplate`s take about 50 lines each, but every one asks a single kind of question, while these average three. The shared layer is 194 lines (plus a 71-line report) and does not need repeating.
 
+## The second family: a quadratic and its graph (phase 3)
+
+| Task | Forms | Direction |
+|---|---|---|
+| Read a graph | Crossings and turning point | Forward |
+| Solve from a graph | Given height, rearrange to match the curve | Forward |
+| Match an equation to one of four graphs | Factorised, completed square, expanded | Forward |
+| Find the equation | From crossings, from the turning point | Backward |
+
+That is 8 structures, each with its own reasoning. They are served by the topic "Quadratic graphs". In the matching task the wrong graphs are the usual slips: signs of the crossings, which way up, and both.
+
+**Graphs.** A `Graph` holds the axes, the curve as points, and a table of every whole-number point inside the axes. Everything a question asks for is one of those points, so the table alone is enough to answer it. The API sends points, never the equation. Graphs are rebuilt from the stored parameters, so there is no migration, and they are part of the published fingerprint. `verify` rebuilds each curve from its plotted points.
+
+| Check | Result |
+|---|---|
+| Solved again with SymPy from the plotted points and printed words | 40,000 questions, no disagreements |
+| Median time per question | 0.8 to 2.2 ms |
+| Structures per form | 1, including when a coefficient is 0 |
+
+Clean grid points limit the numbers: there are 140 different graphs to read. The match task has about 100 equations per form, in 24 orders.
+
 ## Adding a family
 
 1. Write a `ProblemTemplate` for each task: `parts`, `sample`, `problem` and `verify`.
@@ -90,10 +112,10 @@ The family is 416 lines for five tasks, or about 80 lines a task including share
 
 ## Not built yet
 
-- Graphs and tables on screen. The curve questions describe the graph in words.
-- Real-world contexts for this family.
+- Tables of values as a question in their own right. `QUAD-ROOTS-CURVE` still describes its graph in words.
+- Real-world contexts for these families.
 - Composition across topics (phase 3).
 - Selection by skill, level or structure. A topic picks a task at random, apart from not repeating the last one (phase 5).
 - Hiding the method: the objective badge "Solve a quadratic by factorising" is visible before answering (phase 5, audit F9).
 - Links between objectives and diagnostic skills (phase 5).
-- Teacher review. Everything in this family is `draft`.
+- Teacher review. Everything in both families is `draft`.
