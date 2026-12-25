@@ -10,7 +10,7 @@ export function QuestionText({ children }: { children: string }) {
       <h2 id="question-heading" className="sr-only">
         Question
       </h2>
-      <p data-testid="question-prompt" className="font-heading text-xl leading-9">
+      <p data-testid="question-prompt" className="whitespace-pre-line font-heading text-xl leading-9">
         <MathText>{children}</MathText>
       </p>
     </>

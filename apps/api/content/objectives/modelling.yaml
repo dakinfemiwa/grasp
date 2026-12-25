@@ -11,7 +11,7 @@
 # Prerequisites are sparse and form a DAG: list one only when the later skill cannot be
 # evidenced without the earlier one. Bump catalogue_version when ids or meanings change.
 
-catalogue_version: 3
+catalogue_version: 4
 domain_area: "Pure: Mathematical modelling"
 
 objectives:
@@ -223,6 +223,55 @@ objectives:
     domains: [algebra]
     evidence_types: [numeric_answer]
     spec_refs: ["A19"]
+    domain_area: "Algebra"
+
+  - id: ALG-04
+    title: Form a quadratic from its solutions
+    description: Work backwards from given solutions to a quadratic equation that has them.
+    success_criteria:
+      - Turns each solution into a factor.
+      - Handles a fractional or repeated solution.
+      - Writes an equation with exactly the given solutions.
+    prerequisites: [ALG-01]
+    domains: [algebra]
+    evidence_types: [equation]
+    spec_refs: ["A18"]
+    domain_area: "Algebra"
+
+  - id: ALG-05
+    title: Use a known solution to find a coefficient
+    description: Use the fact that a solution satisfies the equation to find an unknown constant.
+    success_criteria:
+      - Substitutes the known solution into the equation.
+      - Solves for the unknown constant.
+    prerequisites: []
+    domains: [algebra]
+    evidence_types: [numeric_answer]
+    spec_refs: ["A18"]
+    domain_area: "Algebra"
+
+  - id: ALG-06
+    title: Find a mistake in algebraic working
+    description: Decide which line of a solution does not follow from the line before it.
+    success_criteria:
+      - Identifies the first line that does not follow.
+      - Is not misled by a later line that looks right.
+    prerequisites: [ALG-02]
+    domains: [algebra]
+    evidence_types: [selection]
+    spec_refs: ["A18"]
+    domain_area: "Algebra"
+
+  - id: ALG-07
+    title: Find a quadratic curve from its features
+    description: Find the equation of a quadratic curve from its crossings and another point.
+    success_criteria:
+      - Uses the x-axis crossings to write the factors.
+      - Uses the other point to find the multiplier.
+    prerequisites: [ALG-04]
+    domains: [algebra]
+    evidence_types: [equation]
+    spec_refs: ["A11"]
     domain_area: "Algebra"
 
   - id: GEO-01

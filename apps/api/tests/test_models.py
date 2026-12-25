@@ -125,7 +125,8 @@ def test_catalogue_sync_is_idempotent(db: Session) -> None:
     sync_catalogue(db, catalogue)
 
     assert {o.code: o.id for o in db.scalars(select(LearningObjective))} == first
-    assert db.scalar(select(func.count()).select_from(objective_prerequisites)) == edges == 9
+    assert db.scalar(select(func.count()).select_from(objective_prerequisites)) == edges
+    assert edges == sum(len(o.prerequisites) for o in catalogue.objectives)
     mod05 = db.scalar(select(LearningObjective).where(LearningObjective.code == "MOD-05"))
     assert mod05 is not None and sorted(p.code for p in mod05.prerequisites) == ["MOD-02", "MOD-03"]
 

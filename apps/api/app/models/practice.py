@@ -43,6 +43,8 @@ class QuestionInstance(Base):
     worked_solution: Mapped[list[dict[str, Any]]] = mapped_column(JSONType)
     validation: Mapped[list[dict[str, Any]]] = mapped_column(JSONType)  # every check run, all passed
     difficulty: Mapped[int] = mapped_column(Integer)
+    # Structure of the question (app.problems.describe); null for templates that do not describe it.
+    problem_metadata: Mapped[dict[str, Any] | None] = mapped_column(JSONType, nullable=True)
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
 
     objectives: Mapped[list["InstanceObjective"]] = relationship(

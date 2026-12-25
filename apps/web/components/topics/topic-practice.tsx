@@ -33,7 +33,7 @@ export function TopicPractice({ slug }: { slug: string }) {
           <p className="mt-3 max-w-xl leading-7 text-muted">{topic.description}</p>
           <div className="mt-8">
             {topic.kind === "model" ? (
-              <PracticeSession key={topic.slug} templateId={topic.sources[0]} />
+              <PracticeSession key={topic.slug} topic={topic.slug} />
             ) : (
               <Suspense fallback={<Loading />}>
                 <WorkingsSession key={topic.slug} families={topic.sources} />

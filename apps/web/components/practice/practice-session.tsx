@@ -199,7 +199,7 @@ function TextInput({
   );
 }
 
-export function PracticeSession({ templateId }: { templateId: string }) {
+export function PracticeSession({ topic }: { topic: string }) {
   const withToken = useWithToken();
   const [objectives, setObjectives] = useState<Record<string, Objective>>({});
   const [instance, setInstance] = useState<QuestionInstance | null>(null);
@@ -232,7 +232,11 @@ export function PracticeSession({ templateId }: { templateId: string }) {
     setBusy(true);
     setError(null);
     try {
-      const next = await withToken(practiceApi.createInstance, { template_id: templateId });
+      const next = await withToken(practiceApi.createInstance, {
+        topic,
+        // A different kind of question from the last one, when the topic has more than one.
+        avoid_template_id: instance?.template_id,
+      });
       setInstance(next);
       setValues({});
       setHintsUsed([]);

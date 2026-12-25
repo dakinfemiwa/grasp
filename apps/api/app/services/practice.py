@@ -55,6 +55,7 @@ def get_or_create_instance(db: Session, q: GeneratedQuestion) -> QuestionInstanc
         worked_solution=[asdict(s) for s in q.worked_solution],
         validation=check_dicts(q.validation),
         difficulty=q.difficulty,
+        problem_metadata=q.metadata,
         objectives=[
             InstanceObjective(objective_id=ids[code], is_primary=code == q.primary_objective)
             for code in (q.primary_objective, *q.secondary_objectives)

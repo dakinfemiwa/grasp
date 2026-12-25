@@ -37,7 +37,7 @@ test("every topic on the menu opens and gives a question", async ({ page }) => {
   const links = page.locator('main a[href^="/practice/"]');
   await expect(links.first()).toBeVisible({ timeout: 45_000 });
   const hrefs = [...new Set(await links.evaluateAll((all) => all.map((a) => a.getAttribute("href")!)))];
-  expect(hrefs).toHaveLength(13);
+  expect(hrefs).toHaveLength(14);
   for (const href of hrefs) {
     await page.goto("/practice");
     await page.locator(`main a[href="${href}"]`).first().click();

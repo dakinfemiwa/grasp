@@ -3,6 +3,7 @@ import secrets
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
@@ -13,7 +14,7 @@ from app.engine import UnknownTemplate, generate, get_template
 from app.engine.base import AnyTemplate
 from app.engine.registry import latest_templates
 from app.engine.scenarios import UnknownScenario, compatible_scenarios, get_scenario, pick_scenario, slots_for
-from app.models import QuestionInstance, User
+from app.models import QuestionInstance, Topic, User
 from app.models.enums import ReviewStatus
 from app.scenarios import Scenario
 from app.schemas.practice import (
@@ -124,6 +125,9 @@ def create_instance(
     templates = [t for t in latest_templates() if servable(t, settings) and servable_scenarios(t, settings)]
     if body.template_id is not None:
         templates = [t for t in templates if t.id == body.template_id]
+    if body.topic is not None:
+        topic = db.scalar(select(Topic).where(Topic.slug == body.topic))
+        templates = [t for t in templates if topic is not None and t.id in topic.sources]
     if not templates:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No question template is available.")
     if body.template_id is None:  # consecutive questions use different models

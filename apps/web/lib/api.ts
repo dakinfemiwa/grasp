@@ -182,7 +182,7 @@ export const practiceApi = {
     apiFetch<TemplateSummary[]>("/templates", { token }),
   createInstance: (
     token: string | null,
-    body: { template_id?: string; scenario_id?: string; avoid_template_id?: string; seed?: number },
+    body: { template_id?: string; topic?: string; scenario_id?: string; avoid_template_id?: string; seed?: number },
   ) =>
     apiFetch<QuestionInstance>("/practice/instances", {
       method: "POST",

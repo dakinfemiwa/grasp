@@ -58,19 +58,20 @@ def topic_progress(db: Session, user: User) -> list[TopicProgress]:
     done: dict[str, list[Result]] = {t.slug: [] for t in topics}
 
     answers = db.execute(
-        select(Evidence, QuestionInstance.template_id, QuestionInstance.parameters)
+        select(Evidence, QuestionInstance.template_id, QuestionInstance.parameters, QuestionInstance.problem_metadata)
         .join(QuestionInstance, QuestionInstance.id == Evidence.instance_id)
         .where(Evidence.user_id == user.id)
         .order_by(Evidence.created_at, Evidence.id)
     )
-    for evidence, template_id, parameters in answers:
+    for evidence, template_id, parameters, metadata in answers:
         if (slug := by_source.get(template_id)) is None or not evidence.marking:
             continue
         score = sum(s["outcome"] == "correct" for s in evidence.marking) / len(evidence.marking)
         done[slug].append(Result(
             when=evidence.created_at,
             question=f"{template_id}:{json.dumps(parameters, sort_keys=True)}",
-            structure=template_id,
+            # Older templates ask one kind of question each, so their id stands for the structure.
+            structure=metadata["fingerprint"] if metadata else template_id,
             score=score if evidence.profiling_eligible else None,
             helped=bool(evidence.hints_used),
         ))

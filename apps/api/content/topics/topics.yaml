@@ -1,7 +1,7 @@
 # The practice menu. Source of truth: `python -m app.seed` syncs this into the `topics` table.
 # A topic is what a student chooses. Question families and templates are only the tools that generate its questions.
 # levels: gcse (both tiers), gcse_higher or a_level. Checked against Edexcel 1MA1 and 9MA0; needs a teacher's review.
-version: 2
+version: 3
 topics:
   - slug: percentages
     title: Percentages
@@ -27,6 +27,12 @@ topics:
     kind: model
     levels: [gcse]
     sources: [GCSE-FACTORISE]
+  - slug: quadratic-equations
+    title: Quadratic equations
+    description: Solve quadratics, build them from their solutions and spot mistakes.
+    kind: model
+    levels: [gcse_higher, a_level]
+    sources: [QUAD-ROOTS-SOLVE, QUAD-ROOTS-BUILD, QUAD-ROOTS-COEFFICIENT, QUAD-ROOTS-MISTAKE, QUAD-ROOTS-CURVE]
   - slug: simultaneous-equations
     title: Simultaneous equations
     description: Solve two linear equations together.

@@ -119,3 +119,28 @@ scenarios:
         version: 1
         slots: {}
 
+  - id: SCN-PRACTICE-QUADRATICS
+    version: 1
+    title: Quadratic equations
+    description: Abstract questions about a quadratic and its solutions.
+    entities: [question]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: QUAD-ROOTS-SOLVE
+        version: 1
+        slots: {}
+      - template: QUAD-ROOTS-BUILD
+        version: 1
+        slots: {}
+      - template: QUAD-ROOTS-COEFFICIENT
+        version: 1
+        slots: {}
+      - template: QUAD-ROOTS-MISTAKE
+        version: 1
+        slots: {}
+      - template: QUAD-ROOTS-CURVE
+        version: 1
+        slots: {}

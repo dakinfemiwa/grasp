@@ -13,6 +13,11 @@ import pytest
 from app.engine import all_templates, generate, get_template
 
 PUBLISHED = {
+    ("QUAD-ROOTS-BUILD", 1): "08764b6cfe647305",
+    ("QUAD-ROOTS-COEFFICIENT", 1): "b053b6227bc0b1dc",
+    ("QUAD-ROOTS-CURVE", 1): "a66308553c075402",
+    ("QUAD-ROOTS-MISTAKE", 1): "d6ef86a1cf4dbca6",
+    ("QUAD-ROOTS-SOLVE", 1): "8fbc4bed1084315f",
     ("AL-ARITHMETIC", 1): "76fa2be5c623db8d",
     ("AL-DIFFERENTIATE", 1): "dd441d4b5c54bad9",
     ("AL-INTEGRATE", 1): "fb975d5a02be34db",

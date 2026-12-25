@@ -102,3 +102,66 @@ def test_answers_agree_with_the_printed_question(template):
     for seed in SEEDS:
         question = generate(template, seed)
         assert check(question.prompt, question.expected_answer), (seed, question.prompt, question.expected_answer)
+
+
+# --- the quadratic family: solved again from the printed words ------------------------------------------------------
+
+
+def roots_of(expression) -> list:
+    return sorted(sp.roots(sp.Poly(expression, x)))
+
+
+def solve_task(prompt, a):
+    left, right = re.fullmatch(r"Solve (.+) = (.+)\.", prompt).groups()
+    found = roots_of(read(left) - read(right))
+    return len(found) == 2 and found == sorted(map(sp.nsimplify, a["solutions"]))
+
+
+def build_task(prompt, a):
+    given = sorted(sp.Rational(v) for v in re.findall(r"x = (-?\d+(?:/\d+)?)", prompt))
+    left, right = a["equation"].split(" = ")
+    assert len(given) == (1 if "exactly one" in prompt else 2)
+    return roots_of(read(left) - read(right)) == given and sp.degree(read(left), x) == 2
+
+
+def coefficient_task(prompt, a):
+    k = sp.Symbol("k")
+    left, known, = re.search(r"equation (.+) = 0, where k .* solution x = (-?\d+)\.", prompt).groups()
+    f = parse_expr(left.replace("²", "**2").replace("kx", "k*x"), {"x": x, "k": k},
+                   (*standard_transformations, implicit_multiplication))
+    (value,) = sp.solve(f.subs(x, int(known)), k)
+    others = [r for r in roots_of(f.subs(k, value)) if r != int(known)]
+    return value == exact(a["k"]) and others == [exact(a["other"])]
+
+
+def mistake_task(prompt, a):
+    question, rest = re.match(r"A student is solving (.+)\. Here is their working\.\n(.+)\nWhich", prompt, re.S).groups()
+
+    def solved(line):
+        found = set()
+        for part in line.split(" or "):
+            left, right = part.split(" = ")
+            found |= set(sp.roots(sp.Poly(read(left) - read(right), x)))
+        return found
+
+    before, first = solved(question), None
+    for line in rest.split("\n"):
+        name, body = line.split(": ", 1)
+        if body.startswith("Check"):  # a true statement about numbers, not a step
+            assert [read(e.split(" = ")[0].replace("×", "*")) == read(e.split(" = ")[1]) for e in body[7:].split(" and ")] == [True] * 2
+            continue
+        if solved(body) != before and first is None:
+            first = name
+        before = solved(body)
+    return first == a["line"] and sorted(solved(question)) == sorted(map(exact, a["solutions"]))
+
+
+def curve_task(prompt, a):
+    points = [(int(u), int(v)) for u, v in re.findall(r"\((-?\d+), (-?\d+)\)", prompt)]
+    return len(points) == 3 and same(sp.interpolate(points, x), read(a["curve"]))
+
+
+READERS |= {
+    "QUAD-ROOTS-SOLVE": solve_task, "QUAD-ROOTS-BUILD": build_task, "QUAD-ROOTS-COEFFICIENT": coefficient_task,
+    "QUAD-ROOTS-MISTAKE": mistake_task, "QUAD-ROOTS-CURVE": curve_task,
+}

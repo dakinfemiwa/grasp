@@ -9,7 +9,13 @@ const DOMAINS: { title: string; topics: string[] }[] = [
   { title: "Number", topics: ["percentages"] },
   {
     title: "Algebra",
-    topics: ["expanding-brackets", "linear-equations", "factorising-quadratics", "simultaneous-equations"],
+    topics: [
+      "expanding-brackets",
+      "linear-equations",
+      "factorising-quadratics",
+      "quadratic-equations",
+      "simultaneous-equations",
+    ],
   },
   { title: "Geometry and trigonometry", topics: ["pythagoras-and-trigonometry"] },
   { title: "Mathematical modelling", topics: ["linear-models", "quadratic-models", "trigonometric-models"] },
