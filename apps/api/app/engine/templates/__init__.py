@@ -8,5 +8,6 @@ from app.engine.templates import (  # noqa: F401
     quadratic_family,
     quadratic_graph,
     quadratic_rectangle,
+    stationary_family,
     trig_wheel_height,
 )

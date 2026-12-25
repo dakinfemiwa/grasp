@@ -13,6 +13,10 @@ import pytest
 from app.engine import all_templates, generate, get_template
 
 PUBLISHED = {
+    ("CALC-STAT-COUNT", 1): "d4f22190d80806d5",
+    ("CALC-STAT-BUILD", 1): "23c7789e5b76d9bc",
+    ("CALC-STAT-TWO", 1): "d17cb1f1b71a881a",
+    ("CALC-STAT-POINT", 1): "baa3fe8511ff2160",
     ("CALC-GRAD-TWO", 1): "adc57b3a11fa326b",
     ("CALC-GRAD-COEFFICIENT", 1): "00b4bc4b143757e8",
     ("CALC-GRAD-WHERE", 1): "351e22ef68834003",

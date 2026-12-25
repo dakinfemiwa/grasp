@@ -274,3 +274,52 @@ READERS |= {
     "CALC-GRAD-POINT": gradient_at_point, "CALC-GRAD-WHERE": where_gradient, "CALC-GRAD-COEFFICIENT": gradient_coefficient,
     "CALC-GRAD-TWO": gradient_two,
 }
+
+
+# --- stationary points: solved again from the printed words ---------------------------------------------------------
+
+
+def kind_of(curve, at):
+    """From the first derivative after the first that is not 0 there, so a second derivative of 0 is handled properly."""
+    order = next(n for n in range(2, 5) if sp.diff(curve, x, n).subs(x, at) != 0)
+    if order % 2:
+        return "Point of inflection"
+    return "Minimum" if sp.diff(curve, x, order).subs(x, at) > 0 else "Maximum"
+
+
+def stationary_point(prompt, a):
+    curve = printed_curve(prompt)
+    (at,) = sp.solveset(sp.diff(curve, x), x, sp.S.Reals)
+    return (at, curve.subs(x, at), kind_of(curve, at)) == (exact(a["x"]), exact(a["y"]), a["nature"])
+
+
+def two_stationary_points(prompt, a):
+    curve = printed_curve(prompt)
+    points = sorted(sp.solveset(sp.diff(curve, x), x, sp.S.Reals))
+    (top,) = [p for p in points if kind_of(curve, p) == "Maximum"]
+    assert [kind_of(curve, p) for p in points if p != top] == ["Minimum"]
+    return points == sorted(map(exact, a["x_values"])) and (top, curve.subs(x, top)) == (exact(a["max_x"]), exact(a["max_y"]))
+
+
+def curve_from_stationary(prompt, answer):
+    a, b = sp.symbols("a b")
+    curve = printed_curve(prompt, a=a, b=b)
+    slope = sp.diff(curve, x)
+    if two := re.search(r"where x = (-?\d+) and where x = (-?\d+)\.", prompt):
+        conditions = [slope.subs(x, int(v)) for v in two.groups()]
+    else:
+        at, height = map(int, re.search(r"stationary point at \((-?\d+), (-?\d+)\)\.", prompt).groups())
+        conditions = [slope.subs(x, at), curve.subs(x, at) - height]
+    return sp.solve(conditions, [a, b]) == {a: exact(answer["a"]), b: exact(answer["b"])}
+
+
+def one_stationary_point(prompt, a):
+    assert "exactly one stationary point" in prompt
+    k = sp.Symbol("k")
+    return sp.solve(sp.discriminant(sp.diff(printed_curve(prompt, k=k), x), x), k) == [exact(a["k"])]
+
+
+READERS |= {
+    "CALC-STAT-POINT": stationary_point, "CALC-STAT-TWO": two_stationary_points, "CALC-STAT-BUILD": curve_from_stationary,
+    "CALC-STAT-COUNT": one_stationary_point,
+}

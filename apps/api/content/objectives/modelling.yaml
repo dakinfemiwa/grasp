@@ -11,7 +11,7 @@
 # Prerequisites are sparse and form a DAG: list one only when the later skill cannot be
 # evidenced without the earlier one. Bump catalogue_version when ids or meanings change.
 
-catalogue_version: 6
+catalogue_version: 7
 domain_area: "Pure: Mathematical modelling"
 
 objectives:
@@ -398,6 +398,30 @@ objectives:
     domains: [calculus]
     evidence_types: [numeric_answer]
     spec_refs: ["7.2", "7.3"]
+    domain_area: "Pure: Calculus"
+
+  - id: CAL-07
+    title: Find stationary points
+    description: Use the fact that the gradient is 0 to find the stationary points of a curve.
+    success_criteria:
+      - Sets dy/dx equal to 0 and solves for x.
+      - Uses the equation of the curve to find y.
+    prerequisites: [CAL-01]
+    domains: [calculus]
+    evidence_types: [numeric_answer]
+    spec_refs: ["7.2", "7.3"]
+    domain_area: "Pure: Calculus"
+
+  - id: CAL-08
+    title: Decide the type of a stationary point
+    description: Decide whether a stationary point is a maximum, a minimum or a point of inflection.
+    success_criteria:
+      - Uses the second derivative, or the sign of the gradient on each side.
+      - Does not conclude anything from a second derivative of 0.
+    prerequisites: [CAL-01]
+    domains: [calculus]
+    evidence_types: [selection, numeric_answer]
+    spec_refs: ["7.1", "7.3"]
     domain_area: "Pure: Calculus"
 
   - id: EXP-01

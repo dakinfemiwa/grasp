@@ -193,3 +193,26 @@ scenarios:
       - template: CALC-GRAD-TWO
         version: 1
         slots: {}
+
+  - id: SCN-PRACTICE-STATIONARY
+    version: 1
+    title: Stationary points
+    description: Abstract questions about the stationary points of a polynomial curve.
+    entities: [curve]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: CALC-STAT-POINT
+        version: 1
+        slots: {}
+      - template: CALC-STAT-TWO
+        version: 1
+        slots: {}
+      - template: CALC-STAT-BUILD
+        version: 1
+        slots: {}
+      - template: CALC-STAT-COUNT
+        version: 1
+        slots: {}

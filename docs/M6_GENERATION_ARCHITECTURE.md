@@ -17,7 +17,7 @@ parameters ──problem()──> Problem ──describe()──> metadata + fin
 | Fingerprint, metadata, similarity | `app/problems/fingerprint.py` |
 | Adapter to the template engine | `app/problems/template.py` |
 | Diversity report | `python -m app.problems.report` |
-| Families | `app/engine/templates/quadratic_family.py`, `quadratic_graph.py`, `gradient_family.py` |
+| Families | `app/engine/templates/quadratic_family.py`, `quadratic_graph.py`, `gradient_family.py`, `stationary_family.py` |
 | Graphs as data | `app/mathematics/graph.py`, drawn by `components/maths/graph.tsx` |
 | Exact polynomials and calculus | `app/mathematics/poly.py` |
 
@@ -110,7 +110,20 @@ Clean grid points limit the numbers: there are 140 different graphs to read. The
 | Find one coefficient | From a gradient | Backward |
 | Find two coefficients | From a point and the gradient there | Backward |
 
-That is 8 structures, each with its own reasoning. They join `AL-DIFFERENTIATE` in the topic "Differentiation". SymPy solved 40,000 of them again from the printed words with no disagreements. Median time is 0.4 to 0.5 ms. A gradient of 0 is never asked for, because that belongs to the stationary points family.
+That is 8 structures, each with its own reasoning. They join `AL-DIFFERENTIATE` in the topic "Differentiation". SymPy solved 40,000 of them again from the printed words with no disagreements. Median time is 0.4 to 0.5 ms. "Where the gradient has a value" never asks for a gradient of 0, because that belongs to the stationary points family. The other three tasks can still give one, in about 1 to 2% of questions.
+
+## The fourth family: stationary points (phase 3)
+
+| Task | Forms | Direction | Difficulty |
+|---|---|---|---|
+| Find and classify the only stationary point | Quadratic curve; cubic with a point of inflection | Forward | 2, 3 |
+| Find a maximum and a minimum | Cubic curve, either way up | Forward | 3 |
+| Find a curve from its stationary points | One unknown at a time; two x-values; a point, with simultaneous equations | Backward | 3, 3, 4 |
+| Use the number of stationary points | Exactly one, so dy/dx has a repeated root | Backward | 4 |
+
+That is 7 structures, each with its own reasoning. They join the topic "Differentiation" and add two objectives: finding stationary points (CAL-07) and deciding their type (CAL-08). The last task does not say what the method is, which is why it is rated 4. SymPy solved 20,000 of them again from the printed words with no disagreements. Median time is 0.5 to 0.7 ms. `verify` classifies by the sign of dy/dx on each side, while the worked solution uses the second derivative.
+
+The last task has the least variety: 324 different questions, from 18 different pairs of leading coefficient and repeated root.
 
 ## Adding a family
 

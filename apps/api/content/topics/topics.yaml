@@ -1,7 +1,7 @@
 # The practice menu. Source of truth: `python -m app.seed` syncs this into the `topics` table.
 # A topic is what a student chooses. Question families and templates are only the tools that generate its questions.
 # levels: gcse (both tiers), gcse_higher or a_level. Checked against Edexcel 1MA1 and 9MA0; needs a teacher's review.
-version: 5
+version: 6
 topics:
   - slug: percentages
     title: Percentages
@@ -71,10 +71,11 @@ topics:
     sources: [TRIG-WHEEL-HEIGHT]
   - slug: differentiation
     title: Differentiation
-    description: Differentiate polynomials, find gradients and work back from them.
+    description: Differentiate polynomials, find gradients and stationary points, and work back from them.
     kind: model
     levels: [a_level]
-    sources: [AL-DIFFERENTIATE, CALC-GRAD-POINT, CALC-GRAD-WHERE, CALC-GRAD-COEFFICIENT, CALC-GRAD-TWO]
+    sources: [AL-DIFFERENTIATE, CALC-GRAD-POINT, CALC-GRAD-WHERE, CALC-GRAD-COEFFICIENT, CALC-GRAD-TWO,
+              CALC-STAT-POINT, CALC-STAT-TWO, CALC-STAT-BUILD, CALC-STAT-COUNT]
   - slug: integration
     title: Integration
     description: Integrate polynomials, with and without limits.
