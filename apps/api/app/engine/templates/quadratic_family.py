@@ -92,7 +92,7 @@ def pick(rng: random.Random, bounds: Bounds, name: str, *without: int) -> int:
 
 @register
 class SolveQuadratic(QuadraticTask):
-    """Unlike GCSE-FACTORISE, nothing here says how to solve it."""
+    """Unlike GCSE-FACTORISE, the wording does not say how. (The page still shows the objective, which does: audit F9.)"""
 
     id = "QUAD-ROOTS-SOLVE"
     title = "Solve a quadratic equation"

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { signIn, TEST_USER } from "./helpers";
+import { questionText, signIn, TEST_USER } from "./helpers";
 
 test.skip(!TEST_USER, "set E2E_CLERK_USER and E2E_CLERK_USER_PASSWORD to run the signed-in scenarios");
 test.describe.configure({ timeout: 90_000 });
@@ -68,3 +68,29 @@ test("a student can download their data, and deleting needs the typed word", asy
   await expect(page.getByRole("button", { name: "Delete my account" })).toBeDisabled();
 });
 
+
+test("a topic with several question types moves between them", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/practice/quadratic-equations");
+  await page.getByRole("button", { name: "Start a question" }).click();
+  const kinds = new Set<string>();
+  let mistakeSeen = false;
+  for (let i = 0; i < 25 && !(mistakeSeen && kinds.size >= 3); i++) {
+    const prompt = await questionText(page);
+    kinds.add(prompt.split(" ").slice(0, 3).join(" "));
+    if (prompt.includes("Here is their working")) {
+      mistakeSeen = true;
+      expect(prompt).toMatch(/\nLine 1: .+\nLine 2: .+\nLine 3: .+\n/); // one line each
+      await page.getByText("Line 2", { exact: true }).click();
+      await page.getByRole("button", { name: "Check my answer" }).click();
+      await expect(page.getByRole("heading", { name: "Feedback" })).toBeFocused();
+      if (process.env.E2E_SHOT) await page.screenshot({ path: process.env.E2E_SHOT, fullPage: true });
+    }
+    const next = page.waitForResponse((r) => r.url().endsWith("/practice/instances") && r.request().method() === "POST");
+    await page.getByRole("button", { name: "Next question" }).click();
+    await next;
+    await expect(page.getByRole("button", { name: "Check my answer" })).toBeEnabled();
+  }
+  expect(mistakeSeen).toBe(true);
+  expect(kinds.size).toBeGreaterThanOrEqual(3);
+});
