@@ -17,7 +17,7 @@ parameters ──problem()──> Problem ──describe()──> metadata + fin
 | Fingerprint, metadata, similarity | `app/problems/fingerprint.py` |
 | Adapter to the template engine | `app/problems/template.py` |
 | Diversity report | `python -m app.problems.report` |
-| Families | `app/engine/templates/quadratic_family.py`, `quadratic_graph.py` |
+| Families | `app/engine/templates/quadratic_family.py`, `quadratic_graph.py`, `gradient_family.py` |
 | Graphs as data | `app/mathematics/graph.py`, drawn by `components/maths/graph.tsx` |
 | Exact polynomials and calculus | `app/mathematics/poly.py` |
 
@@ -101,6 +101,17 @@ That is 8 structures, each with its own reasoning. They are served by the topic 
 
 Clean grid points limit the numbers: there are 140 different graphs to read. The match task has about 100 equations per form, in 24 orders.
 
+## The third family: the gradient of a curve (phase 3)
+
+| Task | Forms | Direction |
+|---|---|---|
+| Gradient at a point | Expand first, crosses the y-axis, crosses the positive x-axis | Forward |
+| Where the gradient has a value | Quadratic curve, cubic curve, parallel to a line | Backward |
+| Find one coefficient | From a gradient | Backward |
+| Find two coefficients | From a point and the gradient there | Backward |
+
+That is 8 structures, each with its own reasoning. They join `AL-DIFFERENTIATE` in the topic "Differentiation". SymPy solved 40,000 of them again from the printed words with no disagreements. Median time is 0.4 to 0.5 ms. A gradient of 0 is never asked for, because that belongs to the stationary points family.
+
 ## Adding a family
 
 1. Write a `ProblemTemplate` for each task: `parts`, `sample`, `problem` and `verify`.
@@ -119,4 +130,4 @@ Clean grid points limit the numbers: there are 140 different graphs to read. The
 - Selection by skill, level or structure. A topic picks a task at random, apart from not repeating the last one (phase 5).
 - Hiding the method: the objective badge "Solve a quadratic by factorising" is visible before answering (phase 5, audit F9).
 - Links between objectives and diagnostic skills (phase 5).
-- Teacher review. Everything in both families is `draft`.
+- Teacher review. Everything in these families is `draft`.

@@ -11,7 +11,7 @@
 # Prerequisites are sparse and form a DAG: list one only when the later skill cannot be
 # evidenced without the earlier one. Bump catalogue_version when ids or meanings change.
 
-catalogue_version: 5
+catalogue_version: 6
 domain_area: "Pure: Mathematical modelling"
 
 objectives:
@@ -374,6 +374,30 @@ objectives:
     domains: [calculus]
     evidence_types: [numeric_answer]
     spec_refs: ["8.3"]
+    domain_area: "Pure: Calculus"
+
+  - id: CAL-05
+    title: Find where a curve has a given gradient
+    description: Turn a statement about the gradient into an equation in x and solve it.
+    success_criteria:
+      - Sets dy/dx equal to the required gradient.
+      - Finds every value of x.
+    prerequisites: [CAL-01]
+    domains: [calculus]
+    evidence_types: [numeric_answer]
+    spec_refs: ["7.2", "7.3"]
+    domain_area: "Pure: Calculus"
+
+  - id: CAL-06
+    title: Use a gradient to find unknown coefficients
+    description: Use what is known about a curve and its gradient to find constants in its equation.
+    success_criteria:
+      - Differentiates with an unknown constant in the equation.
+      - Turns each condition into an equation in the constants.
+    prerequisites: [CAL-01]
+    domains: [calculus]
+    evidence_types: [numeric_answer]
+    spec_refs: ["7.2", "7.3"]
     domain_area: "Pure: Calculus"
 
   - id: EXP-01

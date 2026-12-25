@@ -170,3 +170,26 @@ scenarios:
       - template: QUAD-GRAPH-EQUATION
         version: 1
         slots: {}
+
+  - id: SCN-PRACTICE-GRADIENTS
+    version: 1
+    title: Gradients of curves
+    description: Abstract questions about the gradient of a polynomial curve.
+    entities: [curve]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: CALC-GRAD-POINT
+        version: 1
+        slots: {}
+      - template: CALC-GRAD-WHERE
+        version: 1
+        slots: {}
+      - template: CALC-GRAD-COEFFICIENT
+        version: 1
+        slots: {}
+      - template: CALC-GRAD-TWO
+        version: 1
+        slots: {}

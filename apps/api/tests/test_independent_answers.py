@@ -221,3 +221,56 @@ READERS |= {
     "QUAD-GRAPH-READ": read_graph, "QUAD-GRAPH-SOLVE": solve_from_graph, "QUAD-GRAPH-MATCH": match_graph,
     "QUAD-GRAPH-EQUATION": graph_equation,
 }
+
+
+# --- gradients: solved again from the printed words -----------------------------------------------------------------
+
+
+def printed_curve(prompt, **constants):
+    text = re.search(r"y = (.+?)(?:\. |, where)", prompt)[1].replace("²", "**2").replace("³", "**3")
+    for name in constants:
+        text = text.replace(f"{name}x", f"{name}*x")
+    return parse_expr(text, {"x": x, **constants}, (*standard_transformations, implicit_multiplication))
+
+
+def gradient_at_point(prompt, a):
+    curve = printed_curve(prompt)
+    if at := re.search(r"where x = (-?\d+)\.", prompt):
+        place = int(at[1])
+    elif "crosses the y-axis" in prompt:
+        place = 0
+    else:
+        assert "positive x-axis" in prompt
+        (place,) = [r for r in roots_of(curve) if r > 0]
+    return sp.diff(curve, x).subs(x, place) == exact(a["gradient"])
+
+
+def where_gradient(prompt, a):
+    curve = printed_curve(prompt)
+    if line := re.search(r"parallel to the line y = (.+)\.$", prompt):
+        gradient = sp.diff(read(line[1]), x)
+        assert all(sp.expand(curve - read(line[1])).subs(x, exact(v)) != 0 for v in a["x_values"])  # not the tangent itself
+    else:
+        gradient = int(re.search(r"gradient of the curve is (-?\d+)\.", prompt)[1])
+    return gradient != 0 and roots_of(sp.diff(curve, x) - gradient) == sorted(map(exact, a["x_values"]))
+
+
+def gradient_coefficient(prompt, a):
+    k = sp.Symbol("k")
+    at, gradient = map(int, re.search(r"where x = (-?\d+) is (-?\d+)\.", prompt).groups())
+    return sp.solve(sp.diff(printed_curve(prompt, k=k), x).subs(x, at) - gradient, k) == [exact(a["k"])]
+
+
+def gradient_two(prompt, answer):
+    a, b = sp.symbols("a b")
+    curve = printed_curve(prompt, a=a, b=b)
+    at, height = map(int, re.search(r"point \((-?\d+), (-?\d+)\)", prompt).groups())
+    gradient = int(re.search(r"at that point is (-?\d+)\.", prompt)[1])
+    found = sp.solve([curve.subs(x, at) - height, sp.diff(curve, x).subs(x, at) - gradient], [a, b])
+    return found == {a: exact(answer["a"]), b: exact(answer["b"])}
+
+
+READERS |= {
+    "CALC-GRAD-POINT": gradient_at_point, "CALC-GRAD-WHERE": where_gradient, "CALC-GRAD-COEFFICIENT": gradient_coefficient,
+    "CALC-GRAD-TWO": gradient_two,
+}
