@@ -1,7 +1,7 @@
 // Thin client for the Grasp FastAPI backend. All backend calls go through apiFetch.
 
 const apiUrl = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+  process.env.NEXT_PUBLIC_API_URL ?? "/api-proxy"
 ).replace(/\/$/, "");
 
 /** Mirrors the backend's {"error": {"code", "message", "details"?}} shape. */
