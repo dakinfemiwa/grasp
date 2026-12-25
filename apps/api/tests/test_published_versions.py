@@ -35,6 +35,7 @@ def fingerprint(template) -> str:
     for seed in range(200):
         question = asdict(generate(template, seed))
         question.pop("validation")
+        question.pop("metadata")  # describes the question; not part of it
         digest.update(json.dumps(question, sort_keys=True, default=str).encode())
     return digest.hexdigest()[:16]
 

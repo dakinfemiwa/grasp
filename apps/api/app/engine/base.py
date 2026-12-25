@@ -132,6 +132,7 @@ class GeneratedQuestion:
     secondary_objectives: tuple[str, ...]
     difficulty: int
     validation: list[ValidationCheck] = field(default_factory=list)
+    metadata: dict[str, Any] | None = None  # structure of the problem (app.problems); None for older templates
 
 
 class QuestionTemplate[P: BaseModel, S: BaseModel, R: BaseModel](ABC):
@@ -207,6 +208,10 @@ class QuestionTemplate[P: BaseModel, S: BaseModel, R: BaseModel](ABC):
     def fields(self, slots: S) -> tuple[ResponseField, ...]:
         """Response fields as shown for one scenario (e.g. with its units). Override if needed."""
         return self.response_fields
+
+    def metadata(self, params: P, slots: S) -> dict[str, Any] | None:
+        """Structure of this question, for templates that describe it (app.problems.describe)."""
+        return None
 
     def checks(self, params: P, slots: S, prompt: str) -> list[ValidationCheck]:
         """Template-specific mathematical, pedagogical and presentation checks."""

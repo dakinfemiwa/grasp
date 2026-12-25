@@ -24,7 +24,7 @@ from app.engine.base import (
     ResponseField,
     WorkedStep,
 )
-from app.engine.expr import ExpressionError, compile_expression, equivalent
+from app.engine.expr import ExpressionError, compile_equation, compile_expression, equivalent, proportional
 from app.models.enums import StepOutcome
 
 
@@ -42,6 +42,7 @@ class Part:
     form: str = ""  # expressions only: a regex the answer (spaces removed) must also match
     form_feedback: str = ""
     accepts: Callable[[str], bool] | None = None  # like `form`, for shapes a regex cannot describe
+    options: tuple[str, ...] = ()  # choices only
     constant: bool = False  # expressions only: the answer must end "+ c"
 
 
@@ -71,6 +72,8 @@ _TYPES: dict[FieldKind, Any] = {
     FieldKind.NUMBER: (float | None, None),
     FieldKind.NUMBER_LIST: (list[float] | None, Field(default=None, max_length=4)),
     FieldKind.EXPRESSION: (str | None, Field(default=None, max_length=120)),
+    FieldKind.EQUATION: (str | None, Field(default=None, max_length=120)),
+    FieldKind.CHOICE: (str | None, Field(default=None, max_length=120)),
 }
 
 
@@ -80,12 +83,14 @@ class StepTemplate(QuestionTemplate[Any, NoSlots, Any]):
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
+        if not hasattr(cls, "parts"):  # an intermediate base class
+            return
         cls.response_model = create_model(
             f"{cls.__name__}Response",
             __config__=ConfigDict(extra="forbid", allow_inf_nan=False),
             **{p.name: _TYPES[p.kind] for p in cls.parts},
         )
-        cls.response_fields = tuple(ResponseField(p.name, p.label, p.kind, help=p.help) for p in cls.parts)
+        cls.response_fields = tuple(ResponseField(p.name, p.label, p.kind, help=p.help, options=p.options) for p in cls.parts)
         cls.hints = tuple(Hint(p.name, p.objective, p.hint) for p in cls.parts)
         cls.marking_criteria = tuple(MarkingCriterion(p.name, p.objective, p.title) for p in cls.parts)
         cls.primary_objective = cls.parts[0].objective
@@ -117,6 +122,15 @@ class StepTemplate(QuestionTemplate[Any, NoSlots, Any]):
                 math.isclose(g, e, abs_tol=part.tolerance) for g, e in zip(sorted(given), sorted(expected), strict=True)
             )
             return ok, wrong
+        if part.kind is FieldKind.CHOICE:
+            return given == expected, wrong
+        if part.kind is FieldKind.EQUATION:  # any rearrangement or multiple of the expected equation
+            try:
+                left, right = compile_equation(given, part.variable)
+            except ExpressionError as exc:
+                return False, str(exc)
+            left0, right0 = compile_equation(expected, part.variable)
+            return proportional(lambda v: left(v) - right(v), lambda v: left0(v) - right0(v)), wrong
         written = given.replace(" ", "").replace("−", "-")
         if part.constant:
             stripped = re.sub(r"\+[cC]$", "", written)

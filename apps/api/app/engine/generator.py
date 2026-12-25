@@ -138,6 +138,7 @@ def _assemble(
         secondary_objectives=template.secondary_objectives,
         difficulty=template.difficulty(params),
         validation=checks,
+        metadata=template.metadata(params, slots),
     )
 
 

@@ -1,3 +1,4 @@
 -r requirements.txt
 # Used by tests only; never imported by the app or installed in the Docker image.
 sympy==1.14.0
+hypothesis==6.123.2

@@ -133,3 +133,31 @@ def poly_text(p: Poly, var: str = "x") -> str:
     for sign, body in parts[1:]:  # type: ignore[misc]
         text += f" {sign} {body}"
     return text
+
+
+def pretty(p: Poly, var: str = "x") -> str:
+    """As printed in a question: `x² - 5x + 6`."""
+    return poly_text(p, var).replace("^2", "²").replace("^3", "³").replace("^4", "⁴")
+
+
+def evaluate(p: Poly, x: Fraction | int) -> Fraction:
+    return sum((c * Fraction(x) ** d for d, c in p.items()), Fraction(0))
+
+
+def derivative(p: Poly) -> Poly:
+    return {d - 1: c * d for d, c in p.items() if d}
+
+
+def integral(p: Poly) -> Poly:
+    """The antiderivative with constant 0."""
+    if p and max(p) >= MAX_DEGREE:
+        raise Unsupported("degree_too_high", f"Degrees above {MAX_DEGREE} are not supported.")
+    return {d + 1: c / (d + 1) for d, c in p.items()}
+
+
+def from_roots(*roots: Fraction | int, leading: Fraction | int = 1) -> Poly:
+    """leading × (x - r1)(x - r2)..."""
+    p: Poly = _trim({0: Fraction(leading)})
+    for r in roots:
+        p = mul(p, _trim({1: Fraction(1), 0: -Fraction(r)}))
+    return p
