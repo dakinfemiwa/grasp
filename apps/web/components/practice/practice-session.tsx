@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 const OUTCOME_BADGE = {
   correct: "success",
   partial: "warning",
-  incorrect: "warning",
+  incorrect: "danger",
   missing: "muted",
 } as const;
 

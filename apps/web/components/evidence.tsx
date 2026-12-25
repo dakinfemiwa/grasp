@@ -14,9 +14,9 @@ import {
 } from "@/lib/api";
 import { useWithToken } from "@/lib/use-practice-api";
 
-const STEP_BADGE: Record<StepOutcome, "success" | "warning" | "muted"> = {
+const STEP_BADGE: Record<StepOutcome, "success" | "danger" | "muted"> = {
   correct: "success",
-  incorrect: "warning",
+  incorrect: "danger",
   missing: "muted",
 };
 

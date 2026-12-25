@@ -25,6 +25,8 @@ const apiEnv = {
 
 export default defineConfig({
   testDir: "./e2e",
+  // One browser, so names carry only the operating system: overview-360-linux.png.
+  snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}-{platform}{ext}",
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: false,
   workers: 1,

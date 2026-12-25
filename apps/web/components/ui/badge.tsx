@@ -11,6 +11,7 @@ const badgeVariants = cva(
         default: "bg-accent-soft text-accent",
         success: "bg-good-soft text-good",
         warning: "bg-warn-soft text-warn",
+        danger: "bg-bad-soft text-bad",
         muted: "bg-sunk text-muted",
       },
     },

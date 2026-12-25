@@ -86,6 +86,8 @@ for (const { width, height, touch } of SIZES) {
     test.describe.configure({ timeout: 120_000 });
 
     async function matches(page: Page, name: string) {
+      // The Next.js development button is not part of the app.
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important }" });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "sideways scroll").toBeLessThanOrEqual(0);
       await expect(page).toHaveScreenshot(`${name}-${width}.png`, {
         fullPage: true,
