@@ -126,3 +126,12 @@ def test_unparseable_equation_gets_feedback_not_an_error() -> None:
     steps = TEMPLATE.mark(GARDEN, CM, RectangleResponse(**{**FULL, "equation": "x(x+4) 96"}))
     form = next(s for s in steps if s.step == "form_equation")
     assert form.outcome is StepOutcome.INCORRECT and "=" in form.feedback
+
+
+def test_rejecting_a_solution_must_be_shown() -> None:
+    assert mark(width=1, length=1)["reject_invalid_root"] is StepOutcome.MISSING
+    assert mark(width=8, length=12)["reject_invalid_root"] is StepOutcome.MISSING  # right, but no roots listed
+    assert mark(**{**FULL, "width": 1, "length": 1})["reject_invalid_root"] is StepOutcome.INCORRECT
+    # Follow-through: a wrong equation solved correctly, with its negative solution rejected.
+    outcome = mark(**{**FULL, "equation": "x^2 + 4x = 60", "roots": [6, -10], "width": 6, "length": 10})
+    assert outcome["reject_invalid_root"] is StepOutcome.CORRECT

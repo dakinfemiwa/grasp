@@ -30,3 +30,8 @@ def get_template(template_id: str, version: int | None = None) -> AnyTemplate:
 
 def all_templates() -> list[AnyTemplate]:
     return [_TEMPLATES[k] for k in sorted(_TEMPLATES)]
+
+
+def latest_templates() -> list[AnyTemplate]:
+    """One per id: what new questions are made from. Older versions exist only so stored questions still work."""
+    return list({t.id: t for t in all_templates()}.values())

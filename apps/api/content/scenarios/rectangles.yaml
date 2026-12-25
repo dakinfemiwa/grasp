@@ -20,6 +20,9 @@ scenarios:
       - template: QUAD-RECT-AREA
         version: 1
         slots: {subject: A rectangle, unit: cm}
+      - template: QUAD-RECT-AREA
+        version: 2
+        slots: {subject: A rectangle, unit: cm}
 
   - id: SCN-RECT-GARDEN
     version: 1
@@ -35,6 +38,10 @@ scenarios:
         version: 1
         slots: {subject: A rectangular garden, unit: m}
         bounds: {width: {min: 3, max: 15}, difference: {min: 1, max: 8}}
+      - template: QUAD-RECT-AREA
+        version: 2
+        slots: {subject: A rectangular garden, unit: m}
+        bounds: {width: {min: 3, max: 15}, difference: {min: 1, max: 8}}
 
   - id: SCN-RECT-WORKSHOP
     version: 1
@@ -48,6 +55,10 @@ scenarios:
     compatible_templates:
       - template: QUAD-RECT-AREA
         version: 1
+        slots: {subject: The rectangular floor of a workshop, unit: m}
+        bounds: {width: {min: 4, max: 12}}
+      - template: QUAD-RECT-AREA
+        version: 2
         slots: {subject: The rectangular floor of a workshop, unit: m}
         bounds: {width: {min: 4, max: 12}}
 
@@ -68,6 +79,13 @@ scenarios:
           subject: The rectangular floor
           unit: m
         bounds: {width: {min: 5, max: 15}}
+      - template: QUAD-RECT-AREA
+        version: 2
+        slots:
+          lead_in: An events company is planning the floor of a marquee.
+          subject: The rectangular floor
+          unit: m
+        bounds: {width: {min: 5, max: 15}}
 
   - id: SCN-RECT-TRAINING
     version: 1
@@ -81,6 +99,13 @@ scenarios:
     compatible_templates:
       - template: QUAD-RECT-AREA
         version: 1
+        slots:
+          lead_in: A school marks out a training area on its sports field.
+          subject: The rectangular training area
+          unit: m
+        bounds: {width: {min: 10, max: 20}, difference: {min: 2, max: 10}}
+      - template: QUAD-RECT-AREA
+        version: 2
         slots:
           lead_in: A school marks out a training area on its sports field.
           subject: The rectangular training area

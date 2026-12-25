@@ -8,6 +8,7 @@ follow-through between them.
 import math
 import random
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
@@ -40,6 +41,7 @@ class Part:
     variable: str = "x"
     form: str = ""  # expressions only: a regex the answer (spaces removed) must also match
     form_feedback: str = ""
+    accepts: Callable[[str], bool] | None = None  # like `form`, for shapes a regex cannot describe
     constant: bool = False  # expressions only: the answer must end "+ c"
 
 
@@ -128,6 +130,8 @@ class StepTemplate(QuestionTemplate[Any, NoSlots, Any]):
         except ExpressionError as exc:
             return False, str(exc)
         if same and part.form and not re.fullmatch(part.form, written):
+            return False, part.form_feedback
+        if same and part.accepts and not part.accepts(written):
             return False, part.form_feedback
         return same, wrong
 

@@ -338,3 +338,31 @@ class QuadraticRectangleArea(QuestionTemplate[RectangleParams, RectangleSlots, R
                 "the prompt names the variable or states a solution",
             ),
         ]
+
+
+@register
+class QuadraticRectangleAreaV2(QuadraticRectangleArea):
+    """v1 credited MOD-09 for any two positive lengths, even with no equation solved."""
+
+    version = 2
+
+    def mark(self, p: RectangleParams, s: RectangleSlots, r: RectangleResponse) -> list[MarkedStep]:
+        return [self._rejection(r, m) if m.step == "reject_invalid_root" else m for m in super().mark(p, s, r)]
+
+    @staticmethod
+    def _rejection(r: RectangleResponse, marked: MarkedStep) -> MarkedStep:
+        """Rejecting a solution is only shown by finding it, then using the other one."""
+        if marked.outcome is not StepOutcome.CORRECT:
+            return marked
+        roots = r.roots or []
+        if not any(x <= 0 for x in roots):
+            return replace(
+                marked,
+                outcome=StepOutcome.MISSING,
+                feedback="List both solutions of your equation, so that it is clear which one you rejected.",
+            )
+        if not any(x > 0 and (_close(x, r.width or 0) or _close(x, r.length or 0)) for x in roots):
+            return replace(
+                marked, outcome=StepOutcome.INCORRECT, feedback="Use the positive solution of your equation as one of the sides."
+            )
+        return marked

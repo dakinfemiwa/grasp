@@ -14,6 +14,9 @@ scenarios:
       - template: GCSE-PERCENT
         version: 1
         slots: {}
+      - template: GCSE-PERCENT
+        version: 2
+        slots: {}
 
   - id: SCN-PRACTICE-FACTORISE
     version: 1
@@ -27,6 +30,9 @@ scenarios:
     compatible_templates:
       - template: GCSE-FACTORISE
         version: 1
+        slots: {}
+      - template: GCSE-FACTORISE
+        version: 2
         slots: {}
 
   - id: SCN-PRACTICE-SIMULTANEOUS

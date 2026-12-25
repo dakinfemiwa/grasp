@@ -11,7 +11,7 @@ STEPPED = [t for t in all_templates() if isinstance(t, StepTemplate)]
 
 
 def test_the_eight_topics_have_a_template():
-    assert len(STEPPED) == 8
+    assert len({t.id for t in STEPPED}) == 8
 
 
 @pytest.mark.parametrize("template", STEPPED, ids=lambda t: t.id)
@@ -39,6 +39,18 @@ def test_typing_the_question_back_is_not_factorising():
     assert outcome is StepOutcome.INCORRECT and "brackets" in feedback
     swapped = f"(x{p.second:+d})(x{p.first:+d})"
     assert mark_one("GCSE-FACTORISE", "factorised", swapped)[0] is StepOutcome.CORRECT
+
+
+@pytest.mark.parametrize(
+    ("text", "ok"),
+    [("(1+x)(3+x)", True), ("(-x-1)(-x-3)", True), ("-1(x+1)(-x-3)", True), ("(x+3)*(x+1)", True),
+     ("x^2+4x+3", False), ("x(x+4)+3", False), ("1(x^2+4x+3)", False), ("(2x+2)(0.5x+1.5)", False)],
+)
+def test_any_way_of_writing_two_brackets_is_factorised(text, ok):
+    template = get_template("GCSE-FACTORISE")
+    params = template.params_model(first=1, second=3)
+    step = template.mark(params, template.slots_model(), template.response_model(factorised=text))[0]
+    assert (step.outcome is StepOutcome.CORRECT) is ok, step.feedback
 
 
 def test_integration_needs_the_constant():

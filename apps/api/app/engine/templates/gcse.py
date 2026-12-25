@@ -2,13 +2,15 @@
 
 import math
 import random
+from dataclasses import replace
 
 from pydantic import Field
 
 from app.catalogue import Domain
-from app.engine.base import Bounds, FieldKind
+from app.engine.base import Bounds, Constraint, FieldKind
 from app.engine.registry import register
 from app.engine.steps import NoSlots, Params, Part, StepTemplate, signed, term
+from app.mathematics.forms import is_product_of_two_brackets
 
 
 class PercentParams(Params):
@@ -64,6 +66,48 @@ class PercentageChange(StepTemplate):
         return 2
 
 
+class PercentParamsV2(PercentParams):
+    tablet: int = Field(ge=2, le=40)  # in units of £20
+
+
+@register
+class PercentageChangeV2(PercentageChange):
+    """v1 always gave the tablet the bike's price, so the prompt stated the last answer."""
+
+    version = 2
+    params_model = PercentParamsV2
+    constraints = (
+        Constraint(
+            "answers_not_printed",
+            "no price the student must find may appear in the question",
+            lambda p: not {20 * p.price * (100 + 5 * p.rate) / 100, 20 * p.tablet}
+            & {20 * p.price, 5 * p.rate, 5 * p.sale, p.tablet * (20 - p.sale)},
+        ),
+    )
+
+    def sample(self, rng: random.Random, bounds: Bounds) -> PercentParamsV2:
+        price, rate, sale = (rng.randint(*bounds[name]) for name in ("price", "rate", "sale"))
+        tablet = rng.choice([t for t in range(bounds["tablet"][0], bounds["tablet"][1] + 1) if t != price])
+        return PercentParamsV2(price=price, rate=rate, sale=sale, tablet=tablet)
+
+    def render_prompt(self, p: PercentParamsV2, s: NoSlots) -> str:
+        return (
+            f"A bike costs £{20 * p.price} and its price goes up by {5 * p.rate}%. "
+            f"Separately, a tablet costs £{p.tablet * (20 - p.sale)} after a {5 * p.sale}% reduction. "
+            "Find the multiplier and new price of the bike, and the original price of the tablet."
+        )
+
+    def answers(self, p: PercentParamsV2) -> dict:
+        return {**super().answers(p), "original": 20 * p.tablet}
+
+    def explain(self, p: PercentParamsV2) -> dict[str, str]:
+        kept, reduced = 100 - 5 * p.sale, p.tablet * (20 - p.sale)
+        return {
+            **super().explain(p),
+            "original": f"£{reduced} is {kept}% of the original, so it was {reduced} ÷ {kept / 100:g} = £{20 * p.tablet}.",
+        }
+
+
 class FactoriseParams(Params):
     first: int = Field(ge=-9, le=9)
     second: int = Field(ge=-9, le=9)
@@ -111,6 +155,17 @@ class FactoriseQuadratic(StepTemplate):
 
     def difficulty(self, p: FactoriseParams) -> int:
         return 2 if p.first > 0 and p.second > 0 else 3
+
+
+@register
+class FactoriseQuadraticV2(FactoriseQuadratic):
+    """v1 marked correct factorisations such as (1 + x)(3 + x) wrong because of how they were written."""
+
+    version = 2
+    parts = (
+        replace(FactoriseQuadratic.parts[0], form="", accepts=is_product_of_two_brackets),
+        FactoriseQuadratic.parts[1],
+    )
 
 
 class SimultaneousParams(Params):

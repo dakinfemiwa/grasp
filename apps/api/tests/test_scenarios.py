@@ -15,7 +15,7 @@ from app.engine.scenarios import (
 )
 from app.scenarios import ScenarioError, parse_scenario_file
 
-QUAD = get_template("QUAD-RECT-AREA")
+QUAD = get_template("QUAD-RECT-AREA", 1)
 
 
 def scenario(**overrides: Any) -> dict[str, Any]:
