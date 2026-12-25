@@ -413,7 +413,8 @@ class EquationFromGraph(GraphTask):
             constraints=("the curve crosses the x-axis twice" if p.d else "the curve does not cross the x-axis",),
             built_from="chosen turning point and multiplier", reasoning=reasoning,
             alternatives=(("three_simultaneous_equations",),), direction="backward", reasoning_type="construct",
-            representation="graph", difficulty=4,
+            representation="graph",
+            difficulty=2 if p.a == 1 else 3,  # one idea (features to brackets), or two (then the multiplier)
             prompt="The graph shows a quadratic curve. Find the equation of the curve.",
             answers={"curve": poly_text(q)},
             explanations={"curve": f"{why} The curve is y = {tidy}" + ("." if tidy == pretty(q) else f" = {pretty(q)}.")},

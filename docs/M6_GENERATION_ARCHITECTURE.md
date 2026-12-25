@@ -107,8 +107,9 @@ Clean grid points limit the numbers: there are 140 different graphs to read. The
 2. `verify` must work from the equations as printed (`problem.given`, or the same text), never from the chosen roots or other hidden values.
 3. Reuse operation names from existing families where the step is the same.
 4. Add a reader to `tests/test_independent_answers.py` that solves the question from its printed words. The tests fail without one.
-5. List the templates in a scenario and a topic, then record their fingerprints in `tests/test_published_versions.py`.
-6. Run the diversity report and read samples of every form.
+5. Rate difficulty by how many ideas the student has to connect, not by how long the working is. One or two connected ideas is not a hard question.
+6. List the templates in a scenario and a topic, then record their fingerprints in `tests/test_published_versions.py`.
+7. Run the diversity report and read samples of every form.
 
 ## Not built yet
 

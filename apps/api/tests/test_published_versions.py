@@ -13,7 +13,7 @@ import pytest
 from app.engine import all_templates, generate, get_template
 
 PUBLISHED = {
-    ("QUAD-GRAPH-EQUATION", 1): "e550d5f2f8d62f9c",
+    ("QUAD-GRAPH-EQUATION", 1): "f52c419e3575acc6",
     ("QUAD-GRAPH-MATCH", 1): "6470a51a7b20d526",
     ("QUAD-GRAPH-READ", 1): "c492b9fdd903ba3b",
     ("QUAD-GRAPH-SOLVE", 1): "ab3f9d4091e4022d",

@@ -79,6 +79,11 @@ def test_marking():
     assert marked("EQUATION", curve, curve="(x-1)^2 + 3") == {"curve": "incorrect"}
 
 
+def test_finding_the_equation_is_harder_only_when_a_multiplier_is_needed():
+    levels = {(q.parameters["a"] == 1, q.difficulty) for q in SAMPLES["EQUATION"]}
+    assert levels == {(True, 2), (False, 3)}
+
+
 @pytest.mark.parametrize(
     ("task", "params"),
     [("MATCH", dict(form=0, a=1, h=0, d=2, order=0)),  # two of the graphs would be the same
