@@ -1,0 +1,99 @@
+# M6 generation architecture
+
+What is built as of phase 2 (25 December 2026). Planned work is only in the last section. `PEDAGOGY.md` sets the principles and `M6_IMPLEMENTATION_PLAN.md` the phases.
+
+## Flow
+
+```
+parameters ──problem()──> Problem ──describe()──> metadata + fingerprint ──> question_instances.problem_metadata
+                             │
+                             ├── verify(): checked again from the printed relationships
+                             └── ProblemTemplate ──> existing engine, API, storage and marking
+```
+
+| Part | Where |
+|---|---|
+| Structure of a problem | `app/problems/spec.py` |
+| Fingerprint, metadata, similarity | `app/problems/fingerprint.py` |
+| Adapter to the template engine | `app/problems/template.py` |
+| Diversity report | `python -m app.problems.report` |
+| First family | `app/engine/templates/quadratic_family.py` |
+| Exact polynomials and calculus | `app/mathematics/poly.py` |
+
+Older templates did not change. They have no metadata, and count as one structure each.
+
+## Representation
+
+A `Problem` holds what is given, what is unknown, the conditions guaranteed, the reasoning steps, and then the wording and answers. Relationships are the existing exact expression trees. Reasoning steps form a directed graph, because each may use only earlier ones. No constraint solver was needed: values are chosen so that the constraints hold.
+
+These are kept separate:
+
+- `built_from`: how the generator made the question, usually backwards from chosen roots.
+- `reasoning`: one valid solution.
+- `alternatives`: other valid routes. These are recorded for authors. Marking judges the answer, so it accepts any route.
+- What a student showed: never stored here. It comes only from marking.
+
+## Metadata (version 1)
+
+Family, task, form, construction, constraints, operations, alternatives, direction, reasoning type, representation, context, scaffolding, and three keys. Objectives, difficulty, template version and seed already have their own columns. The metadata names the method, so the API does not return it.
+
+| Key | Same when |
+|---|---|
+| `exact_key` | The task and the numbers match |
+| `fingerprint` | The reasoning, representation and shape of the givens match |
+| `reasoning_key` | The reasoning, direction and unknowns match |
+
+`similarity()` compares two records: exact, numerical, context, representation or different.
+
+**Limits.** A fingerprint knows nothing about how hard or familiar a question feels. It treats `x² = 5x` and `x² - 5x = 0` as different, although a student may not. It relies on authors naming steps consistently. It cannot establish that two questions are educationally equivalent.
+
+## How it affects confidence
+
+`app/diagnosis/exposure.py` counts a new structure in full, a similar question at a third, and each repeat at a fifth of the time before. For described problems, "similar" means the same fingerprint; otherwise it means the same template or workings family.
+
+## The first family: a quadratic and its roots
+
+| Task | Forms | Direction |
+|---|---|---|
+| Solve | Standard, rearranged, leading coefficient, common factor, difference of squares | Forward |
+| Build an equation | Whole numbers, a fraction, one solution | Backward |
+| Find a coefficient | Coefficient of x, constant term | Backward |
+| Find the mistake | Wrong sign of roots, divided by x, product not zero, wrong factor signs | Error finding |
+| Find the curve | y-intercept, another point | Backward |
+
+That is 16 structures and 15 kinds of reasoning. They are served by the new topic "Quadratic equations", which does not ask the same task twice in a row.
+
+### Measured
+
+| Check | Result |
+|---|---|
+| Answers solved again from the printed words with SymPy | 50,000 questions, no disagreements |
+| Fingerprint stable within a form | Yes, over the same 50,000 |
+| Generation failures | 0 in 10,000 |
+| Median time per question | 1.3 to 2.8 ms (older templates 0.1 to 0.3 ms; target below 5 ms) |
+| Difficulty levels | 2, 3 and 4; author's judgement, not calibrated |
+
+Each task has only about 550 to 1,500 distinct questions in 2,000 seeds. The variety is in the structure, not in the count.
+
+### Cost, for the go/no-go decision
+
+The family is 416 lines for five tasks, or about 80 lines a task including shared helpers. The older `StepTemplate`s take about 50 lines each, but every one asks a single kind of question, while these average three. The shared layer is 194 lines (plus a 71-line report) and does not need repeating.
+
+## Adding a family
+
+1. Write a `ProblemTemplate` for each task: `parts`, `sample`, `problem` and `verify`.
+2. `verify` must work from the equations as printed (`problem.given`, or the same text), never from the chosen roots or other hidden values.
+3. Reuse operation names from existing families where the step is the same.
+4. Add a reader to `tests/test_independent_answers.py` that solves the question from its printed words. The tests fail without one.
+5. List the templates in a scenario and a topic, then record their fingerprints in `tests/test_published_versions.py`.
+6. Run the diversity report and read samples of every form.
+
+## Not built yet
+
+- Graphs and tables on screen. The curve questions describe the graph in words.
+- Real-world contexts for this family.
+- Composition across topics (phase 3).
+- Selection by skill, level or structure. A topic picks a task at random, apart from not repeating the last one (phase 5).
+- Hiding the method: the objective badge "Solve a quadratic by factorising" is visible before answering (phase 5, audit F9).
+- Links between objectives and diagnostic skills (phase 5).
+- Teacher review. Everything in this family is `draft`.

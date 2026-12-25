@@ -56,6 +56,9 @@ Next.js (app/, components/, lib/api.ts) --Clerk Bearer JWT--> FastAPI /api/v1 (a
 ### Pedagogy
 **Read `PEDAGOGY.md` before changing question generation, selection, hints, feedback or anything that estimates what a student knows.** Repeated success on near-identical questions is not evidence of broad mastery, and work done after help or after seeing the solution is not independent success. Similar, repeated and helped answers raise an estimate at much smaller rates, set only in `app/diagnosis/exposure.py`. `docs/M6_ARCHITECTURE_AUDIT.md` lists where the code does not meet the rest yet; `docs/M6_IMPLEMENTATION_PLAN.md` has the plan and status.
 
+### Problem families (`docs/M6_GENERATION_ARCHITECTURE.md`)
+New question types should be `ProblemTemplate`s (`app/problems/`): describe the structure as a `Problem`, and make `verify` check it from the printed equations, not from hidden values such as chosen roots. Each needs a SymPy reader in `tests/test_independent_answers.py`. `python -m app.problems.report` measures variety. Never return `problem_metadata` to students: it names the method.
+
 ### Generation design rule
 Templates sample independent values and **derive** the dependent ones, so a clean solution is guaranteed. For example, pick a width and a difference, then compute the area. Never randomise every value and filter afterwards. Derived params are marked with `json_schema_extra={"derived": True}`.
 
@@ -84,7 +87,7 @@ Any new table about a user must cascade from `users.id` and be added to `export_
 - Auth (`core/auth.py`) verifies Clerk RS256 session JWTs against JWKS: `iss` must equal `CLERK_ISSUER` and `azp` must be in `FRONTEND_URL`. `get_current_user` gets or creates a user by `sub`. Never accept a client-supplied user id.
 - Review status: content is `draft` → `reviewed` → `approved`. Drafts are served only when `ENVIRONMENT=development`, which is the default. Everything is currently `draft`.
 - Settings (`core/config.py`) read `apps/api/.env` first, then the repo-root `.env` written by `neon env pull`. Later files win, and real env vars beat both. The app uses the pooled `DATABASE_URL`. Alembic uses `DATABASE_URL_UNPOOLED`. `postgres://` URLs are rewritten to `postgresql+psycopg://`.
-- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0013_…`). Destructive steps refuse to run when tables contain data.
+- DB enums are VARCHAR + CHECK, not native PG enums; the Python values are in `app/models/enums.py`. Migrations are hand-numbered (`0001_…` to `0015_…`). Destructive steps refuse to run when tables contain data.
 
 ### Frontend conventions
 - Next.js 16 conventions apply. `proxy.ts` replaces `middleware.ts` and protects `/`, `/practice`, `/progress`, `/workings` and `/settings` with Clerk. In Clerk v7, `<SignedIn>`/`<SignedOut>` are gone; use `<Show when=…>`.
