@@ -13,6 +13,13 @@ import pytest
 from app.engine import all_templates, generate, get_template
 
 PUBLISHED = {
+    ("CALC-MIX-AREA", 1): "be582d84431a61c0",
+    ("CALC-MIX-CROSS", 1): "383fd4af0ffd7c44",
+    ("CALC-MIX-CURVE", 1): "44aa0d3d6af4bd08",
+    ("CALC-OPT-BOX", 1): "b9d264fa6506aa9b",
+    ("CALC-OPT-FORM", 1): "cc9d0ac90c950f5e",
+    ("CALC-OPT-MODEL", 1): "d6a880691b929a33",
+    ("CALC-OPT-REVERSE", 1): "99c49a41d6e5e5f1",
     ("CALC-STAT-COUNT", 1): "d4f22190d80806d5",
     ("CALC-STAT-BUILD", 1): "23c7789e5b76d9bc",
     ("CALC-STAT-TWO", 1): "d17cb1f1b71a881a",

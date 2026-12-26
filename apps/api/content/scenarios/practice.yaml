@@ -216,3 +216,46 @@ scenarios:
       - template: CALC-STAT-COUNT
         version: 1
         slots: {}
+
+  - id: SCN-PRACTICE-OPTIMISATION
+    version: 1
+    title: Greatest and least values
+    description: Short real situations where one quantity has a greatest or least value.
+    entities: [quantity]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: narrative
+    review_status: draft
+    compatible_templates:
+      - template: CALC-OPT-MODEL
+        version: 1
+        slots: {}
+      - template: CALC-OPT-FORM
+        version: 1
+        slots: {}
+      - template: CALC-OPT-BOX
+        version: 1
+        slots: {}
+      - template: CALC-OPT-REVERSE
+        version: 1
+        slots: {}
+
+  - id: SCN-PRACTICE-CALCULUS-LINKS
+    version: 1
+    title: Calculus with algebra
+    description: Abstract questions that join algebra, differentiation and integration.
+    entities: [curve]
+    relationships: [stated in the question]
+    assumptions: []
+    presentation: abstract
+    review_status: draft
+    compatible_templates:
+      - template: CALC-MIX-AREA
+        version: 1
+        slots: {}
+      - template: CALC-MIX-CURVE
+        version: 1
+        slots: {}
+      - template: CALC-MIX-CROSS
+        version: 1
+        slots: {}

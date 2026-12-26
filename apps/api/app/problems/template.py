@@ -3,7 +3,7 @@
 import random
 from abc import abstractmethod
 from functools import lru_cache
-from typing import Any
+from typing import Any, ClassVar
 
 from app.engine.base import Bounds, ValidationCategory, ValidationCheck
 from app.engine.steps import NoSlots, StepTemplate
@@ -20,6 +20,8 @@ def described(template: "ProblemTemplate", p: Any) -> Problem:
 
 class ProblemTemplate(StepTemplate):
     """One task of a problem family. Subclasses turn parameters into a `Problem` and check it by another route."""
+
+    joins_topics: ClassVar[bool] = False  # needs several topics, so it may be listed under each of them
 
     @abstractmethod
     def problem(self, p: Any) -> Problem: ...

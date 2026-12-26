@@ -4,6 +4,7 @@ The engine's own check marks a template's answer with that same template, so a w
 Nothing here may call a template's own methods or read its parameters.
 """
 
+import os
 import re
 
 import pytest
@@ -14,7 +15,7 @@ from app.engine import generate
 from app.engine.registry import latest_templates
 from app.engine.steps import StepTemplate
 
-SEEDS = range(300)
+SEEDS = range(int(os.environ.get("ANSWER_SEEDS", "300")))  # raise it for an evaluation run
 x, y, n = sp.symbols("x y n")
 
 
@@ -322,4 +323,92 @@ def one_stationary_point(prompt, a):
 READERS |= {
     "CALC-STAT-POINT": stationary_point, "CALC-STAT-TWO": two_stationary_points, "CALC-STAT-BUILD": curve_from_stationary,
     "CALC-STAT-COUNT": one_stationary_point,
+}
+
+
+# --- greatest and least values: modelled again from the printed words -------------------------------------------------
+
+
+def optimum(f, low, high, *, greatest=True):
+    """(x, value) from the stationary points inside the range and both ends; fails unless exactly one is best."""
+    inside = [v for v in sp.solveset(sp.diff(f, x), x, sp.S.Reals) if low < v < high]
+    values = {v: f.subs(x, v) for v in (*inside, sp.Rational(low), sp.Rational(high))}
+    target = (max if greatest else min)(values.values())
+    (place,) = [v for v, height in values.items() if height == target]
+    assert place in inside
+    return place, target
+
+
+def optimise_model(prompt, a):
+    curve = printed_curve(prompt)
+    end = re.search(r"0 ≤ x ≤ (\d+)", prompt)
+    greatest = "as small as possible" not in prompt
+    assert greatest != ("cost" in prompt)
+    return optimum(curve, 0, int(end[1]) if end else 1000, greatest=greatest) == (exact(a["x"]), exact(a["value"]))
+
+
+def optimise_formed(prompt, a):
+    if fence := re.search(r"uses (\d+) m of", prompt):
+        assert "only the other three sides" in prompt
+        total = int(fence[1])
+        model, high = x * (total - 2 * x), sp.Rational(total, 2)
+    else:
+        total = int(re.search(r"square end is (\d+) cm", prompt)[1])
+        assert "cuboid with square ends of side x cm" in prompt
+        model, high = x**2 * (total - 4 * x), sp.Rational(total, 4)
+    return same(read(a["model"]), model) and optimum(model, 0, high) == (exact(a["x"]), exact(a["value"]))
+
+
+def open_box(prompt, a):
+    if square := re.search(r"with sides of (\d+) cm", prompt):
+        long = short = int(square[1])
+    else:
+        long, short = map(int, re.search(r"(\d+) cm long and (\d+) cm wide", prompt).groups())
+    volume = sp.expand(x * (long - 2 * x) * (short - 2 * x))
+    return optimum(volume, 0, sp.Rational(short, 2)) == (exact(a["x"]), exact(a["volume"]))
+
+
+def reverse_optimum(prompt, a):
+    k = sp.Symbol("k", positive=True)
+    known = int(re.search(r"(?:profit is £|can be made is )(\d+)", prompt)[1])
+    model = printed_curve(prompt, k=k) if "profit" in prompt else x * (k - 2 * x)
+    (at,) = sp.solve(sp.diff(model, x), x)
+    assert at.subs(k, 1) > 0
+    return sp.solve(model.subs(x, at) - known, k) == [exact(a["k"])]
+
+
+READERS |= {
+    "CALC-OPT-MODEL": optimise_model, "CALC-OPT-FORM": optimise_formed, "CALC-OPT-BOX": open_box,
+    "CALC-OPT-REVERSE": reverse_optimum,
+}
+
+
+# --- questions that join topics ---------------------------------------------------------------------------------------
+
+
+def area_between(prompt, a):
+    curve = printed_curve(prompt)
+    left, right = roots_of(curve)
+    return [left, right] == sorted(map(exact, a["crossings"])) and abs(sp.integrate(curve, (x, left, right))) == exact(a["area"])
+
+
+def printed_slope(prompt):
+    return read(re.search(r"dy/dx = (.+?)(?:\. | and passes)", prompt)[1])
+
+
+def curve_from_turning_height(prompt, a):
+    kind, height = re.search(r"y-coordinate of its (\w+) point is (-?\d+)\.", prompt).groups()
+    curve, slope = read(a["curve"]), printed_slope(prompt)
+    (at,) = sp.solve(slope, x)
+    return same(sp.diff(curve, x), slope) and curve.subs(x, at) == int(height) and kind_of(curve, at).lower() == kind
+
+
+def crossings_from_gradient(prompt, a):
+    at, height = map(int, re.search(r"point \((-?\d+), (-?\d+)\)", prompt).groups())
+    area = sp.integrate(printed_slope(prompt), x)
+    return roots_of(area - area.subs(x, at) + height) == sorted(map(exact, a["crossings"]))
+
+
+READERS |= {
+    "CALC-MIX-AREA": area_between, "CALC-MIX-CURVE": curve_from_turning_height, "CALC-MIX-CROSS": crossings_from_gradient,
 }

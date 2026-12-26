@@ -34,9 +34,11 @@ class TopicCatalogue(BaseModel):
         slugs = [t.slug for t in self.topics]
         sources = [s for t in self.topics for s in t.sources]
         problems = [f"duplicate slug {s}" for s in sorted({s for s in slugs if slugs.count(s) > 1})]
-        # One source per topic, so that a finished question counts towards exactly one topic.
-        problems += [f"source {s} used twice" for s in sorted({s for s in sources if sources.count(s) > 1})]
         templates = {t.id for t in all_templates()}
+        # A question counts towards every topic that lists it, so only questions that really join topics may repeat.
+        joining = {t.id for t in all_templates() if getattr(t, "joins_topics", False)}
+        problems += [f"source {s} used twice" for s in sorted({s for s in sources if sources.count(s) > 1} - joining)]
+        problems += [f"{t.slug}: lists a source twice" for t in self.topics if len(set(t.sources)) != len(t.sources)]
         for topic in self.topics:
             for source in topic.sources:
                 if topic.kind == "model" and source not in templates:

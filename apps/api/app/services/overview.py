@@ -54,7 +54,10 @@ def weighted(rows: list[Result]) -> list[tuple[float, float]]:
 
 def topic_progress(db: Session, user: User) -> list[TopicProgress]:
     topics = list(db.scalars(select(Topic).order_by(Topic.position)))
-    by_source = {source: t.slug for t in topics for source in t.sources}
+    by_source: dict[str, list[str]] = {}  # a question that joins topics counts towards each of them
+    for t in topics:
+        for source in t.sources:
+            by_source.setdefault(source, []).append(t.slug)
     done: dict[str, list[Result]] = {t.slug: [] for t in topics}
 
     answers = db.execute(
@@ -64,17 +67,19 @@ def topic_progress(db: Session, user: User) -> list[TopicProgress]:
         .order_by(Evidence.created_at, Evidence.id)
     )
     for evidence, template_id, parameters, metadata in answers:
-        if (slug := by_source.get(template_id)) is None or not evidence.marking:
+        if template_id not in by_source or not evidence.marking:
             continue
         score = sum(s["outcome"] == "correct" for s in evidence.marking) / len(evidence.marking)
-        done[slug].append(Result(
+        result_row = Result(
             when=evidence.created_at,
             question=f"{template_id}:{json.dumps(parameters, sort_keys=True)}",
             # Older templates ask one kind of question each, so their id stands for the structure.
             structure=metadata["fingerprint"] if metadata else template_id,
             score=score if evidence.profiling_eligible else None,
             helped=bool(evidence.hints_used),
-        ))
+        )
+        for slug in by_source[template_id]:
+            done[slug].append(result_row)
 
     attempts = db.scalars(
         select(WorkingsAttempt)
@@ -92,18 +97,20 @@ def topic_progress(db: Session, user: User) -> list[TopicProgress]:
     for attempt in attempts:
         solved = any(s.goal_reached for s in attempt.steps)
         # A question opened and left, or still being worked on, is not a result.
-        if (slug := by_source.get(attempt.family_id)) is None or not attempt.steps:
+        if attempt.family_id not in by_source or not attempt.steps:
             continue
         eligible = [s for s in attempt.steps if s.profiling_eligible]
         counts = bool(eligible) and (solved or attempt.status == "finished")
         score = float(any(s.goal_reached for s in eligible)) if counts else None
-        done[slug].append(Result(
+        result_row = Result(
             when=attempt.created_at,
             question=f"{attempt.family_id}:{attempt.start_equation}",
             structure=attempt.family_id,
             score=score,
             helped=attempt.id in helped,
-        ))
+        )
+        for slug in by_source[attempt.family_id]:
+            done[slug].append(result_row)
 
     result = []
     for t in topics:

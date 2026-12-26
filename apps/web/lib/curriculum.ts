@@ -20,7 +20,7 @@ const DOMAINS: { title: string; topics: string[] }[] = [
   },
   { title: "Geometry and trigonometry", topics: ["pythagoras-and-trigonometry"] },
   { title: "Mathematical modelling", topics: ["linear-models", "quadratic-models", "trigonometric-models"] },
-  { title: "Calculus", topics: ["differentiation", "integration"] },
+  { title: "Calculus", topics: ["differentiation", "optimisation", "integration"] },
   { title: "Functions and series", topics: ["exponentials-and-logarithms", "sequences-and-series"] },
 ];
 

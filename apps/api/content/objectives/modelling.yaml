@@ -11,7 +11,7 @@
 # Prerequisites are sparse and form a DAG: list one only when the later skill cannot be
 # evidenced without the earlier one. Bump catalogue_version when ids or meanings change.
 
-catalogue_version: 7
+catalogue_version: 8
 domain_area: "Pure: Mathematical modelling"
 
 objectives:
@@ -422,6 +422,30 @@ objectives:
     domains: [calculus]
     evidence_types: [selection, numeric_answer]
     spec_refs: ["7.1", "7.3"]
+    domain_area: "Pure: Calculus"
+
+  - id: CAL-09
+    title: Find a greatest or least value
+    description: Use calculus to find the greatest or least value of a quantity in a real situation.
+    success_criteria:
+      - Recognises that the gradient is 0 at a greatest or least value inside the range.
+      - Rejects any value that is impossible in the situation.
+    prerequisites: [CAL-07]
+    domains: [calculus]
+    evidence_types: [numeric_answer]
+    spec_refs: ["7.3"]
+    domain_area: "Pure: Calculus"
+
+  - id: CAL-10
+    title: Find a curve from its gradient
+    description: Integrate a gradient and use a known point to find the equation of the curve.
+    success_criteria:
+      - Integrates and includes the constant of integration.
+      - Uses a point on the curve to find the constant.
+    prerequisites: [CAL-03]
+    domains: [calculus]
+    evidence_types: [equation, numeric_answer]
+    spec_refs: ["8.2"]
     domain_area: "Pure: Calculus"
 
   - id: EXP-01
