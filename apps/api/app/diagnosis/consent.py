@@ -23,7 +23,7 @@ from app.models import (
 )
 
 # Bump when the wording a student agrees to changes (apps/web/app/settings).
-NOTICE_VERSION = "adaptive-1"
+NOTICE_VERSION = "adaptive-2"
 # Children first: evidence rows reference events.
 INFERRED = (
     SkillEvidence, MisconceptionEvidence, LearningEvent,

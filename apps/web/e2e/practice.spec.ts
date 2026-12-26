@@ -103,3 +103,17 @@ test("graph questions show a graph and the same points as a table", async ({ pag
   await page.getByText(/as a table$/).first().click();
   expect(await page.getByRole("table").first().getByRole("row").count()).toBeGreaterThan(3);
 });
+
+test("mixed practice asks for two topics and does not name the skill first", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/practice/mixed");
+  const start = page.getByRole("button", { name: "Start mixed practice" });
+  await expect(start).toBeDisabled({ timeout: 45_000 });
+  await page.getByRole("checkbox", { name: "Integration" }).check();
+  await page.getByRole("checkbox", { name: "Quadratic equations" }).check();
+  await start.click();
+  await page.getByRole("button", { name: "Start a question" }).click();
+  await expect(page.getByTestId("question-prompt")).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText("Integrate a polynomial")).toHaveCount(0);
+  await expect(page.getByText("Quadratics", { exact: true })).toHaveCount(0);
+});

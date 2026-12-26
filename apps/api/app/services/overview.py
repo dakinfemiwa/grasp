@@ -5,13 +5,13 @@ exists only while adaptive practice is on and only from answers given while it w
 never stored. Similar, repeated and helped answers count for much less (app.diagnosis.exposure). The thresholds are provisional and have not been calibrated against real students.
 """
 
-import json
 from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.diagnosis.choose import key_of, structure_of
 from app.diagnosis.exposure import Exposure
 from app.models import Evidence, LearningEvent, QuestionInstance, Topic, User, WorkingsAttempt
 
@@ -72,9 +72,8 @@ def topic_progress(db: Session, user: User) -> list[TopicProgress]:
         score = sum(s["outcome"] == "correct" for s in evidence.marking) / len(evidence.marking)
         result_row = Result(
             when=evidence.created_at,
-            question=f"{template_id}:{json.dumps(parameters, sort_keys=True)}",
-            # Older templates ask one kind of question each, so their id stands for the structure.
-            structure=metadata["fingerprint"] if metadata else template_id,
+            question=key_of(template_id, parameters),
+            structure=structure_of(template_id, metadata),
             score=score if evidence.profiling_eligible else None,
             helped=bool(evidence.hints_used),
         )

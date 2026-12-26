@@ -12,7 +12,9 @@ from app.core.ratelimit import limited
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.engine import UnknownTemplate, generate, get_template
-from app.engine.base import AnyTemplate
+from app.diagnosis.choose import choose
+from app.diagnosis.consent import adaptive_on
+from app.engine.base import AnyTemplate, GeneratedQuestion
 from app.engine.registry import latest_templates
 from app.engine.scenarios import UnknownScenario, compatible_scenarios, get_scenario, pick_scenario, slots_for
 from app.models import QuestionInstance, Topic, User
@@ -101,6 +103,13 @@ def instance_out(instance: QuestionInstance, template: AnyTemplate, scenario: Sc
     )
 
 
+def without_method(out: InstanceOut) -> InstanceOut:
+    """For mixed practice: choosing the method is part of the task, so leave out the names that give it away."""
+    return out.model_copy(
+        update={"objectives": [], "scenario": out.scenario.model_copy(update={"title": "Mixed practice"})}
+    )
+
+
 def load_instance(db: Session, instance_id: int) -> tuple[QuestionInstance, AnyTemplate, Scenario]:
     instance = db.get(QuestionInstance, instance_id)
     if instance is None:
@@ -111,6 +120,11 @@ def load_instance(db: Session, instance_id: int) -> tuple[QuestionInstance, AnyT
     except (UnknownTemplate, UnknownScenario):
         raise HTTPException(status.HTTP_409_CONFLICT, "This question's template or scenario is no longer available.") from None
     return instance, template, scenario
+
+
+def random_question(template: AnyTemplate, settings: Settings) -> GeneratedQuestion:
+    seed = secrets.randbelow(MAX_SEED + 1)
+    return generate(template, seed, pick_scenario(template, seed, servable_scenarios(template, settings)))
 
 
 @router.get("/templates", response_model=list[TemplateOut])
@@ -133,10 +147,23 @@ def create_instance(
     if body.topic is not None:
         topic = db.scalar(select(Topic).where(Topic.slug == body.topic))
         templates = [t for t in templates if topic is not None and t.id in topic.sources]
+    if body.mix is not None:
+        topics = db.scalars(select(Topic).where(Topic.slug.in_(body.mix), Topic.kind == "model")).all()
+        # Pick a topic first, so that a topic with many kinds of question does not crowd out the others.
+        pools = [pool for t in topics if (pool := [x for x in templates if x.id in t.sources])]
+        if len(pools) < 2:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Choose at least two topics that can be mixed.")
+        # The next topic may be the same one again: always changing would give it away when only two are mixed.
+        templates = secrets.choice(pools)
     if not templates:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No question template is available.")
     if body.template_id is None:  # consecutive questions use different models
         templates = [t for t in templates if t.id != body.avoid_template_id] or templates
+
+    if body.topic is not None and body.template_id is None and body.scenario_id is None and body.seed is None:
+        if adaptive_on(db, user.id):
+            question = choose(db, user.id, templates, lambda t: random_question(t, settings), secrets.SystemRandom())
+            return instance_out(*load_instance(db, get_or_create_instance(db, question).id))
     template = secrets.choice(templates)
 
     scenarios = servable_scenarios(template, settings)
@@ -153,7 +180,8 @@ def create_instance(
             break
 
     instance = get_or_create_instance(db, question)
-    return instance_out(instance, template, scenario)
+    out = instance_out(instance, template, scenario)
+    return without_method(out) if body.mix is not None else out
 
 
 @router.get("/practice/instances/{instance_id}", response_model=InstanceOut)
@@ -187,7 +215,7 @@ def submit_attempt(
 
     slots = slots_for(template, scenario)
     evidence, steps = record_attempt(
-        db, user, instance, template, slots, response, body.hints_used, body.time_taken_ms
+        db, user, instance, template, slots, response, body.hints_used, body.time_taken_ms, body.mode
     )
     return AttemptOut(
         evidence_id=evidence.id,

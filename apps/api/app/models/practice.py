@@ -13,7 +13,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, JSONType, TZDateTime, str_enum, utcnow
 from app.models.content import LearningObjective
-from app.models.enums import EvidenceOutcome, StepOutcome
+from app.models.enums import EvidenceOutcome, PracticeMode, StepOutcome
 
 
 class QuestionInstance(Base):
@@ -88,6 +88,10 @@ class Evidence(Base):
     marking: Mapped[list[dict[str, Any]]] = mapped_column(JSONType)  # per-step outcome + feedback
     hints_used: Mapped[list[str]] = mapped_column(JSONType, default=list)
     time_taken_ms: Mapped[int | None] = mapped_column(Integer)
+    # "mixed" when the topic was hidden, so the student also had to choose the method.
+    practice_mode: Mapped[PracticeMode] = mapped_column(
+        str_enum(PracticeMode, "practice_mode"), default=PracticeMode.TOPIC, server_default=PracticeMode.TOPIC.value
+    )
     # True only if adaptive tracking was on when the answer was given (app.services.overview).
     profiling_eligible: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)

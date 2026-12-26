@@ -86,4 +86,4 @@ def test_the_choice_is_recorded_and_only_the_owner_can_make_it(client, a, db):
     assert client.put(f"{BASE}/me/settings", json={"adaptive_enabled": True, "user_id": 1}, headers=a).status_code == 422
     choose(client, a, True)
     user = db.scalar(select(User).where(User.external_auth_id == "student_a"))
-    assert user.adaptive_enabled and user.adaptive_changed_at and user.adaptive_notice_version == "adaptive-1"
+    assert user.adaptive_enabled and user.adaptive_changed_at and user.adaptive_notice_version == "adaptive-2"

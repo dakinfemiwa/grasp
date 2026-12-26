@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.engine.base import AnyTemplate, GeneratedQuestion, MarkedStep
 from app.engine.generator import check_dicts
 from app.models import Evidence, EvidenceObjective, InstanceObjective, LearningObjective, QuestionInstance, User
-from app.models.enums import EvidenceOutcome, StepOutcome
+from app.models.enums import EvidenceOutcome, PracticeMode, StepOutcome
 
 
 class CatalogueNotSeeded(RuntimeError):
@@ -114,6 +114,7 @@ def record_attempt(
     response: BaseModel,
     hints_used: list[str],
     time_taken_ms: int | None,
+    mode: PracticeMode = PracticeMode.TOPIC,
 ) -> tuple[Evidence, list[MarkedStep]]:
     params = template.params_model.model_validate(instance.parameters)
     steps = template.mark(params, slots, response)
@@ -134,6 +135,7 @@ def record_attempt(
         marking=marking,
         hints_used=hints_used,
         time_taken_ms=time_taken_ms,
+        practice_mode=mode,
         profiling_eligible=db.scalar(select(User.adaptive_enabled).where(User.id == user.id)) or False,
         objectives=[EvidenceObjective(objective_id=ids[code], outcome=o) for code, o in per_objective.items()],
     )

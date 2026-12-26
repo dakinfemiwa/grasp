@@ -42,9 +42,9 @@ export function AdaptiveSetting() {
     <SettingsSection id="adaptive-heading" title="Adaptive practice">
       <div className="space-y-3">
         <p>
-          If you turn this on, Grasp uses the lines you write from then on to estimate which skills
-          you are finding easy or hard. It uses that to show confidence labels, suggest what to
-          practise and offer hints.
+          If you turn this on, Grasp uses the answers you give and the lines you write from then on to
+          estimate which skills you are finding easy or hard. It uses that to show confidence labels,
+          choose how hard your next question is, suggest what to practise and offer hints.
         </p>
         <p>
           The estimates can be wrong and are not grades. Turning this off deletes them. Your answers

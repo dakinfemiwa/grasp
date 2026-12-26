@@ -45,6 +45,12 @@ export function TopicMenu() {
           </p>
         )}
       </div>
+      <p className="mt-4 text-sm text-muted">
+        Know a few topics already?{" "}
+        <Link href="/practice/mixed" className="inline-block py-1 font-medium text-link pointer-coarse:py-3">
+          Try mixed practice
+        </Link>
+      </p>
       {saveError && <ErrorNotice className="mt-4">{saveError}</ErrorNotice>}
       <div className="mt-10">
         <TopicCatalogue topics={overview.topics.filter((t) => inFocus(t.levels, focus))} />

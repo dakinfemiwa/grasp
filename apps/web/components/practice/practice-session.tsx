@@ -200,7 +200,8 @@ function TextInput({
   );
 }
 
-export function PracticeSession({ topic }: { topic: string }) {
+/** Questions from one topic, or from a mix of topics whose names are kept back until the question is answered. */
+export function PracticeSession({ topic, mix }: { topic: string; mix?: never } | { topic?: never; mix: string[] }) {
   const withToken = useWithToken();
   const [objectives, setObjectives] = useState<Record<string, Objective>>({});
   const [instance, setInstance] = useState<QuestionInstance | null>(null);
@@ -235,6 +236,7 @@ export function PracticeSession({ topic }: { topic: string }) {
     try {
       const next = await withToken(practiceApi.createInstance, {
         topic,
+        mix,
         // A different kind of question from the last one, when the topic has more than one.
         avoid_template_id: instance?.template_id,
       });
@@ -272,6 +274,7 @@ export function PracticeSession({ topic }: { topic: string }) {
           response,
           hints_used: hintsUsed,
           time_taken_ms: Date.now() - startedAt.current,
+          mode: mix ? "mixed" : "topic",
         }),
       );
     } catch (e) {
@@ -319,14 +322,17 @@ export function PracticeSession({ topic }: { topic: string }) {
       </Button>
 
       <section aria-labelledby="question-heading">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Badge variant="muted">{instance.scenario.title}</Badge>
-          {instance.objectives.map((o) => (
-            <Badge key={o.id} variant={o.is_primary ? "default" : "muted"}>
-              {title(o.id)}
-            </Badge>
-          ))}
-        </div>
+        {/* In a mix the skills would give the method away, so there is nothing to label. */}
+        {!mix && (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Badge variant="muted">{instance.scenario.title}</Badge>
+            {instance.objectives.map((o) => (
+              <Badge key={o.id} variant={o.is_primary ? "default" : "muted"}>
+                {title(o.id)}
+              </Badge>
+            ))}
+          </div>
+        )}
         <QuestionText>{instance.prompt}</QuestionText>
         {/* Keyed so that an open table does not stay open for the next question. */}
         <QuestionGraphs key={instance.id} graphs={instance.figures} />

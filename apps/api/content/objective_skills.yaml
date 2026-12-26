@@ -1,0 +1,16 @@
+# Which diagnosed skills (content/knowledge) each practice objective (content/objectives) relies on.
+# `uses` means a correct answer normally needs the skill. It does NOT mean that a wrong answer is the skill's fault, so
+# nothing turns one kind of evidence into the other. Diagnosis covers linear algebra only, so most objectives have none.
+version: 1
+uses:
+  ALG-02: [arithmetic.negatives, algebra.solve.add_subtract]
+  ALG-03: [arithmetic.negatives, algebra.collect.like_terms, algebra.solve.linear.multi_step]
+  ALG-04: [arithmetic.negatives, algebra.collect.like_terms]
+  ALG-05: [arithmetic.negatives, algebra.solve.linear.multi_step]
+  ALG-06: [algebra.equivalence.recognise]
+  CAL-05: [algebra.solve.linear.multi_step]
+  CAL-06: [arithmetic.negatives, algebra.solve.linear.multi_step]
+  CAL-07: [arithmetic.negatives, algebra.solve.linear.multi_step]
+  CAL-09: [algebra.solve.linear.multi_step]
+  CAL-10: [arithmetic.negatives, algebra.solve.add_subtract]
+  MOD-07: [algebra.solve.linear.multi_step]

@@ -29,3 +29,8 @@ class EvidenceOutcome(StrEnum):
     CORRECT = "correct"  # every step correct
     PARTIAL = "partial"  # some steps correct
     INCORRECT = "incorrect"  # no step correct
+
+
+class PracticeMode(StrEnum):
+    TOPIC = "topic"
+    MIXED = "mixed"

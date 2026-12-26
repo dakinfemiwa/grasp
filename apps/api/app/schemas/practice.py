@@ -1,10 +1,10 @@
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.engine.base import FieldKind
-from app.models.enums import EvidenceOutcome, ReviewStatus, StepOutcome
+from app.models.enums import EvidenceOutcome, PracticeMode, ReviewStatus, StepOutcome
 
 MAX_SEED = 2**31 - 1
 
@@ -32,11 +32,21 @@ class TemplateOut(BaseModel):
 class CreateInstanceIn(BaseModel):
     template_id: str | None = Field(default=None, description="Defaults to a random servable template.")
     topic: str | None = Field(default=None, max_length=60, description="A topic slug: any of its question types.")
+    mix: list[Annotated[str, Field(max_length=60)]] | None = Field(
+        default=None, min_length=2, max_length=30,
+        description="Topic slugs to mix. The answer leaves out what would name the method.",
+    )
     scenario_id: str | None = Field(default=None, description="Defaults to a scenario picked from the seed.")
     avoid_template_id: str | None = Field(
         default=None, max_length=60, description="Pick a different model from this one, if another is available."
     )
     seed: int | None = Field(default=None, ge=0, le=MAX_SEED, description="Defaults to a random seed.")
+
+    @model_validator(mode="after")
+    def _one_way_to_choose(self) -> "CreateInstanceIn":
+        if self.mix is not None and (self.topic or self.template_id or self.scenario_id):
+            raise ValueError("mix cannot be combined with topic, template_id or scenario_id")
+        return self
 
 
 class ObjectiveTag(BaseModel):
@@ -88,6 +98,7 @@ class AttemptIn(BaseModel):
     response: dict[str, Any] = Field(description="Validated against the template's response model.")
     hints_used: list[str] = Field(default_factory=list, max_length=20)
     time_taken_ms: int | None = Field(default=None, ge=0)
+    mode: PracticeMode = PracticeMode.TOPIC
 
 
 class MarkedStepOut(BaseModel):
