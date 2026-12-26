@@ -1,6 +1,16 @@
 # M6 implementation plan
 
-**Status: phases 0, 1 and 2 are done and the owner gave the go for phase 3 on 25 December 2026. In phase 3, the graph and table display and the quadratic graph, gradient and stationary points families are built; optimisation and composition rules remain.** `M6_GENERATION_ARCHITECTURE.md` describes what was built and what it cost. D1, D2 and D5 were approved on 25 December 2026. For D6, the project owner, a maths tutor, will review some content until a teacher is found; until then all content stays `draft`. D3 and D4 follow the recommendations unless the owner objects.
+**Status: all phases were built by 26 December 2026.** The work is on branches and waits for the owner's review before it goes to `main`. All content stays `draft` until a teacher approves it.
+
+| Phase | Result |
+|---|---|
+| 0 to 2 | Done, on `main` |
+| 3. Pilot | Done. Quadratic graphs are on `main`; gradients, stationary points, optimisation and joined topics are on branches |
+| 4. Evaluation | Done: `M6_EVALUATION_REPORT.md` |
+| 5. Selection and evidence | Done: level rule for opted-in students, mixed practice, objective to skill map, offline comparison. The confidence rule was not changed |
+| 6. Expansion guide | Done: `EXPANSION_GUIDE.md` |
+
+D1, D2 and D5 were approved on 25 December 2026. For D6, the project owner, a maths tutor, will review some content until a teacher is found. D3 and D4 follow the recommendations. The rest of this file is the plan as it was written.
 
 What phase 0 changed:
 

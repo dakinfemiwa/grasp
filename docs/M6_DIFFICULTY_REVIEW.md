@@ -2,7 +2,7 @@
 
 Every kind of question Grasp can ask on 26 December 2026, with its current rating out of 5. Write your rating in the last column, or reply with row numbers, such as "14: 3".
 
-**These ratings are one author's judgement.** No student data was used. They matter more than before: with adaptive practice on, they decide how hard the next question is.
+**These ratings are one author's judgement.** No student data was used. They matter more than before: with adaptive practice on, they now decide how hard the next question is.
 
 ## How ratings are chosen
 
@@ -28,7 +28,7 @@ These descriptions are my wording of your rule, so correct them too.
 
 ## Decisions for you
 
-1. **Re-rate the older questions?** I suggest a new rating for the rows in bold under "My suggestion". The clearest is Quadratic models, where the rating depends only on how big the area is.
+1. **Re-rate the older questions?** I suggest a new rating for the rows in bold under "My suggestion". The clearest is Quadratic models, where the rating depends only on how big the area is. The most urgent is basic integration: it is rated 3, the same as the questions that join topics, so an opted-in student can meet those first.
 2. **Is rating 5 right for the hardest question,** and should the open box be 5 as well?
 3. **Should questions with step-by-step boxes be rated lower?** The boxes hint at the method. Without them the same question is harder.
 4. **Linear models:** all three ratings use the same ideas. Judging an estimate beyond the data is a real extra idea; a decimal gradient is not. I suggest 2 inside the data and 3 beyond it.
