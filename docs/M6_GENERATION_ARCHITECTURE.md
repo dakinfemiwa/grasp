@@ -1,6 +1,6 @@
 # M6 generation architecture
 
-What is built so far: phases 1 and 2, and the first part of phase 3 (25 December 2026). Planned work is only in the last section. `PEDAGOGY.md` sets the principles and `M6_IMPLEMENTATION_PLAN.md` the phases.
+What M6 built (finished 26 December 2026). Work that is not done is only in the last section. To add a topic, follow `EXPANSION_GUIDE.md`; results are in `M6_EVALUATION_REPORT.md`. `PEDAGOGY.md` sets the principles and `M6_IMPLEMENTATION_PLAN.md` the phases.
 
 ## Flow
 
@@ -17,7 +17,11 @@ parameters ──problem()──> Problem ──describe()──> metadata + fin
 | Fingerprint, metadata, similarity | `app/problems/fingerprint.py` |
 | Adapter to the template engine | `app/problems/template.py` |
 | Diversity report | `python -m app.problems.report` |
-| Families | `app/engine/templates/quadratic_family.py`, `quadratic_graph.py`, `gradient_family.py`, `stationary_family.py` |
+| Families | `app/engine/templates/quadratic_family.py`, `quadratic_graph.py`, `gradient_family.py`, `stationary_family.py`, `optimisation_family.py`, `calculus_links.py` |
+| Which topics may be joined | `app/problems/compose.py` |
+| Level rule for opted-in students | `app/diagnosis/choose.py` |
+| Comparison of evidence rules | `python -m app.diagnosis.compare` |
+| Objective to skill map | `content/objective_skills.yaml`, `app/catalogue/skill_map.py` |
 | Graphs as data | `app/mathematics/graph.py`, drawn by `components/maths/graph.tsx` |
 | Exact polynomials and calculus | `app/mathematics/poly.py` |
 
@@ -125,6 +129,39 @@ That is 7 structures, each with its own reasoning. They join the topic "Differen
 
 The last task has the least variety: 324 different questions, from 18 different pairs of leading coefficient and repeated root.
 
+## The fifth family: greatest and least values (phase 3)
+
+| Task | Forms | Direction | Difficulty |
+|---|---|---|---|
+| Use a model that is given | Profit, cost, water depth (a cubic) | Forward | 2, 2, 3 |
+| Form a model, then use it | Three sides against a wall; cuboid with square ends | Forward | 3, 4 |
+| Open box | Corners cut from a sheet | Forward | 4 |
+| Work back from the greatest value | Unknown coefficient; unknown length | Backward | 4, 5 |
+
+They have their own topic and a new objective, CAL-09. Profit and cost share one line of reasoning. `verify` compares values across the whole possible range instead of differentiating. The open box has the least variety: only some sheets have a whole-number answer, so there are 63 questions from 21 sheets.
+
+## Questions that join topics (phase 3)
+
+| Task | Joins | Listed under | Difficulty |
+|---|---|---|---|
+| Area between a curve and the x-axis | Factorising, then integration | Integration | 3 |
+| Curve from dy/dx and the height of its turning point | Stationary points, then integration | Differentiation and Integration | 4 |
+| Crossings from dy/dx and a point | Integration, then factorising | Integration | 3 |
+
+A question is a chain of stages. Two stages join only if one gives what the next needs **and** the pair is in `ALLOWED`. The check runs on import, so a bad pair stops the application from starting. A joined question counts towards every topic that lists it. Finding a curve from its gradient is a new objective, CAL-10.
+
+## Choosing questions (phase 5)
+
+| Mode | What happens |
+|---|---|
+| One topic, adaptive practice off | A random task, not the same as the last, and never a recent question. Nothing is inferred |
+| One topic, adaptive practice on | Starts at the easiest level. Up one after two good, unaided, new answers in a row; down one after a poor answer. At that level, the least practised structure is preferred |
+| Mixed (`/practice/mixed`) | The student picks two or more topics. The next topic is random, and the skill names are left out until the answer is marked |
+
+The level is worked out again each time from eligible answers and is never stored or shown. Mixed answers are saved with `practice_mode = "mixed"`, because only they can show that a student chose the method. Nothing uses that yet.
+
+The skill map says which diagnosed skills an objective relies on. It must not move evidence between them: a wrong answer does not show which step failed.
+
 ## Adding a family
 
 1. Write a `ProblemTemplate` for each task: `parts`, `sample`, `problem` and `verify`.
@@ -138,9 +175,8 @@ The last task has the least variety: 324 different questions, from 18 different 
 ## Not built yet
 
 - Tables of values as a question in their own right. `QUAD-ROOTS-CURVE` still describes its graph in words.
-- Real-world contexts for these families.
-- Composition across topics (phase 3).
-- Selection by skill, level or structure. A topic picks a task at random, apart from not repeating the last one (phase 5).
-- Hiding the method: the objective badge "Solve a quadratic by factorising" is visible before answering (phase 5, audit F9).
-- Links between objectives and diagnostic skills (phase 5).
-- Teacher review. Everything in these families is `draft`.
+- Real-world contexts for quadratics, gradients and stationary points.
+- Hiding the method completely in mixed practice. Some answer labels, such as "Factorised form", still name it, and topics marked line by line cannot be mixed in.
+- Using mixed answers as separate evidence of choosing a method.
+- More tasks for the older single-task topics.
+- Teacher review. Everything is `draft`.
